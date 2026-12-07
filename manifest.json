@@ -1,0 +1,17 @@
+{
+  "name": "SilencoreX Voice Studio",
+  "short_name": "Voice Studio",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#090b10",
+  "theme_color": "#090b10",
+  "description": "Personal on-device neural voice studio",
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

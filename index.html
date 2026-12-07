@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#090b10">
+  <meta name="description" content="Personal offline neural voice studio">
+  <link rel="manifest" href="./manifest.json">
+  <title>SilencoreX Voice Studio</title>
+  <style>
+    :root{color-scheme:dark;--bg:#090b10;--panel:#121722;--line:#252e3d;--muted:#91a0b5;--white:#f4f7fb;--accent:#9c8cff;--green:#53d6a0}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#1a2140 0,transparent 38%),var(--bg);color:var(--white);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+    main{width:min(760px,100%);margin:auto;padding:24px 16px 48px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+    .brand{font-size:12px;letter-spacing:2px;color:#b9b1ff;font-weight:800}.pill{font-size:11px;border:1px solid #315b4a;color:#8ce5bd;padding:6px 10px;border-radius:30px}
+    h1{font-size:clamp(30px,8vw,48px);line-height:1.02;letter-spacing:-1.8px;margin:25px 0 8px}.sub{color:var(--muted);margin:0 0 24px}
+    .card{background:linear-gradient(145deg,#151c29,#10151e);border:1px solid var(--line);border-radius:20px;padding:18px;margin:14px 0}
+    label{display:block;font-weight:700;margin:0 0 9px}.hint{color:var(--muted);font-size:12px;line-height:1.5}
+    textarea,select{width:100%;background:#090e17;color:var(--white);border:1px solid #303b4d;border-radius:13px;padding:14px;font:inherit}
+    textarea{min-height:155px;resize:vertical;line-height:1.55}select{min-height:48px}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.voice{border:1px solid #303b4d;background:#0c121c;color:var(--white);padding:13px;border-radius:14px;text-align:left;min-height:72px}
+    .voice.active{border-color:var(--accent);background:#211d39}.voice b{display:block}.voice small{color:var(--muted)}
+    .row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    button{border:0;border-radius:14px;padding:14px 17px;font-weight:800;font-size:14px;cursor:pointer}
+    button:disabled{opacity:.45;cursor:not-allowed}.primary{width:100%;background:linear-gradient(100deg,#9e8dff,#6f8cff);color:#080b12;margin-top:14px}
+    .secondary{background:#202a39;color:var(--white)}.status{padding:12px;border-radius:12px;background:#0b111a;color:#b9c5d6;font-size:13px;line-height:1.5;white-space:pre-wrap}
+    .status.good{color:#8ce5bd}.status.bad{color:#ffaaa8}audio{width:100%;margin-top:14px}.download{display:inline-block;margin-top:12px;color:#c4baff}
+    .foot{color:#78869a;font-size:11px;line-height:1.6;margin-top:22px}.hide{display:none}
+    @media(max-width:420px){main{padding:20px 13px 40px}.card{padding:15px}.grid{gap:8px}.voice{padding:11px}}
+  </style>
+</head>
+<body>
+<main>
+  <div class="top"><div class="brand">SILENCOREX / PERSONAL TOOLS</div><div class="pill">ON-DEVICE AI</div></div>
+  <h1>VOICE<br>STUDIO.</h1>
+  <p class="sub">Write it. Choose a voice. Generate locally.</p>
+
+  <section class="card">
+    <label for="script">Your script</label>
+    <textarea id="script" maxlength="1800" placeholder="Type your English or Hindi script here..."></textarea>
+    <div class="row hint"><span id="count">0 / 1800</span><span>Short scripts work best on mobile</span></div>
+  </section>
+
+  <section class="card">
+    <label for="language">Speech language</label>
+    <select id="language">
+      <option value="en">English</option>
+      <option value="hi">Hindi (Devanagari script)</option>
+    </select>
+    <p class="hint">Hinglish note: Kokoro has separate English and Hindi voices, not a dedicated mixed-language voice. For best results, use English text with English voices, and Hindi written in Devanagari with Hindi voices. Roman Hindi may be pronounced like English.</p>
+  </section>
+
+  <section class="card">
+    <div class="row"><label>Choose your voice</label><span class="hint" id="voiceType">English male</span></div>
+    <div class="grid" id="voices"></div>
+  </section>
+
+  <section class="card">
+    <div class="row"><b>Neural engine</b><span class="hint">Kokoro-82M</span></div>
+    <p class="hint">First setup downloads the model (about 295 MB). Keep this page open and use Wi-Fi. Generation runs on your device after the model loads.</p>
+    <div id="status" class="status">Engine not loaded. Tap “Load AI Engine” when you are ready.</div>
+    <button id="load" class="secondary" style="width:100%;margin-top:12px">Load AI Engine</button>
+    <button id="generate" class="primary" disabled>Generate voice</button>
+    <audio id="player" controls class="hide"></audio>
+    <a id="download" class="download hide" download="silencorex-voice.wav">Download WAV audio</a>
+  </section>
+
+  <p class="foot">Personal project. Text is processed locally by the neural model; the model and browser runtime are downloaded from their official hosts during setup. The app does not send your script to a voice-generation API. Browser storage may be cleared by Android, so keep a copy of important audio exports.</p>
+</main>
+
+<script type="module">
+  import { FilesetResolver, TextToSpeech } from
+    "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-audio/audio_bundle.mjs";
+
+  const MODEL_GPU = "https://huggingface.co/litert-community/Kokoro-82M/resolve/main/kokoro_int8_gpu_fp16.litertlm";
+  const MODEL_CPU = "https://huggingface.co/litert-community/Kokoro-82M/resolve/main/kokoro_int8_fp16.litertlm";
+  const WASM = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-audio/wasm";
+
+  const voiceSets = {
+    en: [
+      {id:"am_onyx",name:"ONYX",desc:"Deep, weighty"},
+      {id:"am_michael",name:"MICHAEL",desc:"Warm, natural"},
+      {id:"am_adam",name:"ADAM",desc:"Bold, energetic"},
+      {id:"am_fenrir",name:"FENRIR",desc:"Dramatic, firm"}
+    ],
+    hi: [
+      {id:"hm_omega",name:"OMEGA",desc:"Hindi male"},
+      {id:"hm_psi",name:"PSI",desc:"Hindi male"}
+    ]
+  };
+
+  const $ = id => document.getElementById(id);
+  let tts = null, selectedVoice = "am_onyx", audioUrl = null;
+  const status = (message, kind="") => { $("status").textContent = message; $("status").className = "status " + kind; };
+
+  function renderVoices(){
+    const lang = $("language").value;
+    const list = voiceSets[lang];
+    if(!list.some(v => v.id === selectedVoice)) selectedVoice = list[0].id;
+    $("voiceType").textContent = lang === "en" ? "American English male" : "Hindi male";
+    $("voices").replaceChildren();
+    list.forEach(v => {
+      const b = document.createElement("button");
+      b.className = "voice" + (selectedVoice === v.id ? " active" : "");
+      b.innerHTML = `<b>${v.name}</b><small>${v.desc}</small>`;
+      b.addEventListener("click", () => { selectedVoice = v.id; renderVoices(); });
+      $("voices").append(b);
+    });
+  }
+
+  $("language").addEventListener("change", renderVoices);
+  $("script").addEventListener("input", () => $("count").textContent = `${$("script").value.length} / 1800`);
+  renderVoices();
+
+  async function loadEngine(){
+    $("load").disabled = true;
+    status("Preparing browser audio runtime…");
+    try{
+      const audio = await FilesetResolver.forAudioTasks(WASM);
+      const hasWebGPU = !!navigator.gpu;
+      const modelUrl = hasWebGPU ? MODEL_GPU : MODEL_CPU;
+      const delegate = hasWebGPU ? "GPU" : "CPU";
+      status(`Loading ${delegate} model. First download is about 295 MB. This can take a while…`);
+      tts = await TextToSpeech.createFromOptions(audio, {
+        baseOptions: { modelAssetPath: modelUrl, delegate },
+        defaultVoiceId: selectedVoice,
+        speakingRate: 1.0
+      });
+      status(`AI engine ready. ${delegate} mode detected. Your script stays on this device during synthesis.`, "good");
+      $("generate").disabled = false;
+      $("load").textContent = "AI Engine Ready";
+    }catch(err){
+      console.error(err);
+      status("Could not load the AI engine.\nCheck your connection, available memory and browser support, then reload and try again.\n\n" + (err?.message || String(err)), "bad");
+      $("load").disabled = false;
+    }
+  }
+  $("load").addEventListener("click", loadEngine);
+
+  function wavBlob(floatSamples, sampleRate){
+    const samples = floatSamples instanceof Float32Array ? floatSamples : new Float32Array(floatSamples);
+    const buffer = new ArrayBuffer(44 + samples.length * 2);
+    const view = new DataView(buffer);
+    const write = (offset, text) => { for(let i=0;i<text.length;i++) view.setUint8(offset+i,text.charCodeAt(i)); };
+    write(0,"RIFF"); view.setUint32(4,36+samples.length*2,true); write(8,"WAVE");
+    write(12,"fmt "); view.setUint32(16,16,true); view.setUint16(20,1,true);
+    view.setUint16(22,1,true); view.setUint32(24,sampleRate,true);
+    view.setUint32(28,sampleRate*2,true); view.setUint16(32,2,true); view.setUint16(34,16,true);
+    write(36,"data"); view.setUint32(40,samples.length*2,true);
+    let offset=44;
+    for(let i=0;i<samples.length;i++){
+      const s=Math.max(-1,Math.min(1,samples[i]));
+      view.setInt16(offset, s < 0 ? s*32768 : s*32767, true); offset+=2;
+    }
+    return new Blob([buffer],{type:"audio/wav"});
+  }
+
+  $("generate").addEventListener("click", async () => {
+    const text = $("script").value.trim();
+    if(!text){ status("Add a script first.", "bad"); return; }
+    if(!tts){ status("Load the AI engine first.", "bad"); return; }
+    $("generate").disabled = true;
+    status("Generating on your device…");
+    try{
+      const result = await tts.synthesize(text, {voiceId:selectedVoice});
+      const blob = wavBlob(result.samples, result.sampleRateHz);
+      if(audioUrl) URL.revokeObjectURL(audioUrl);
+      audioUrl = URL.createObjectURL(blob);
+      $("player").src = audioUrl;
+      $("player").classList.remove("hide");
+      $("download").href = audioUrl;
+      $("download").classList.remove("hide");
+      status("Voice generated successfully. Preview it or download the WAV.", "good");
+    }catch(err){
+      console.error(err);
+      status("Generation failed. Try a shorter script or another voice.\n" + (err?.message || String(err)), "bad");
+    }finally{
+      $("generate").disabled = false;
+    }
+  });
+
+  if("serviceWorker" in navigator){
+    window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(console.warn));
+  }
+</script>
+</body>
+</html>
