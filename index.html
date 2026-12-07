@@ -1,186 +1,555 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#090b10">
-  <meta name="description" content="Personal offline neural voice studio">
-  <link rel="manifest" href="./manifest.json">
-  <title>SilencoreX Voice Studio</title>
-  <style>
-    :root{color-scheme:dark;--bg:#090b10;--panel:#121722;--line:#252e3d;--muted:#91a0b5;--white:#f4f7fb;--accent:#9c8cff;--green:#53d6a0}
-    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#1a2140 0,transparent 38%),var(--bg);color:var(--white);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
-    main{width:min(760px,100%);margin:auto;padding:24px 16px 48px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
-    .brand{font-size:12px;letter-spacing:2px;color:#b9b1ff;font-weight:800}.pill{font-size:11px;border:1px solid #315b4a;color:#8ce5bd;padding:6px 10px;border-radius:30px}
-    h1{font-size:clamp(30px,8vw,48px);line-height:1.02;letter-spacing:-1.8px;margin:25px 0 8px}.sub{color:var(--muted);margin:0 0 24px}
-    .card{background:linear-gradient(145deg,#151c29,#10151e);border:1px solid var(--line);border-radius:20px;padding:18px;margin:14px 0}
-    label{display:block;font-weight:700;margin:0 0 9px}.hint{color:var(--muted);font-size:12px;line-height:1.5}
-    textarea,select{width:100%;background:#090e17;color:var(--white);border:1px solid #303b4d;border-radius:13px;padding:14px;font:inherit}
-    textarea{min-height:155px;resize:vertical;line-height:1.55}select{min-height:48px}
-    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.voice{border:1px solid #303b4d;background:#0c121c;color:var(--white);padding:13px;border-radius:14px;text-align:left;min-height:72px}
-    .voice.active{border-color:var(--accent);background:#211d39}.voice b{display:block}.voice small{color:var(--muted)}
-    .row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-    button{border:0;border-radius:14px;padding:14px 17px;font-weight:800;font-size:14px;cursor:pointer}
-    button:disabled{opacity:.45;cursor:not-allowed}.primary{width:100%;background:linear-gradient(100deg,#9e8dff,#6f8cff);color:#080b12;margin-top:14px}
-    .secondary{background:#202a39;color:var(--white)}.status{padding:12px;border-radius:12px;background:#0b111a;color:#b9c5d6;font-size:13px;line-height:1.5;white-space:pre-wrap}
-    .status.good{color:#8ce5bd}.status.bad{color:#ffaaa8}audio{width:100%;margin-top:14px}.download{display:inline-block;margin-top:12px;color:#c4baff}
-    .foot{color:#78869a;font-size:11px;line-height:1.6;margin-top:22px}.hide{display:none}
-    @media(max-width:420px){main{padding:20px 13px 40px}.card{padding:15px}.grid{gap:8px}.voice{padding:11px}}
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050505">
+<meta name="color-scheme" content="dark">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Voiceover Studio</title>
+<style>
+  :root{
+    --bg:#050505; --ink:#f3efe6; --ink2:rgba(243,239,230,.62); --mut:rgba(243,239,230,.42);
+    --line:rgba(243,239,230,.12); --line2:rgba(243,239,230,.22);
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+    --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --ease:cubic-bezier(.22,1,.36,1);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{background:var(--bg)}
+  body{
+    margin:0;color:var(--ink);font:15px/1.55 var(--sans);min-height:100vh;
+    padding:max(18px,env(safe-area-inset-top)) 16px max(40px,env(safe-area-inset-bottom));
+    background:radial-gradient(120% 80% at 50% -10%,#14130f 0%,var(--bg) 60%);
+    overflow-x:hidden;
+  }
+  /* ambient glow orbs */
+  .orbs{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+  .orb{position:absolute;border-radius:50%;filter:blur(70px);opacity:.55;
+    background:radial-gradient(circle,rgba(243,239,230,.26),rgba(243,239,230,0) 68%)}
+  .orb.a{width:380px;height:380px;top:-90px;left:-120px;animation:driftA 22s ease-in-out infinite alternate}
+  .orb.b{width:320px;height:320px;top:42%;right:-140px;animation:driftB 27s ease-in-out infinite alternate;opacity:.4}
+  .orb.c{width:420px;height:420px;bottom:-180px;left:10%;animation:driftA 31s ease-in-out infinite alternate-reverse;opacity:.3}
+  @keyframes driftA{to{transform:translate(70px,90px) scale(1.15)}}
+  @keyframes driftB{to{transform:translate(-80px,-60px) scale(.9)}}
+  .wrap{max-width:560px;margin:0 auto}
+
+  /* entrance */
+  .rise{opacity:0;transform:translateY(18px);animation:rise .9s var(--ease) forwards;animation-delay:var(--d,0s)}
+  @keyframes rise{to{opacity:1;transform:none}}
+
+  /* header */
+  header{padding:14px 4px 18px}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--ink2)}
+  .eyebrow i{width:6px;height:6px;border-radius:50%;background:var(--ink);box-shadow:0 0 12px var(--ink);animation:pulse 2.4s ease-in-out infinite}
+  @keyframes pulse{50%{opacity:.35;transform:scale(.8)}}
+  h1{font:400 clamp(38px,11vw,54px)/1.02 var(--serif);letter-spacing:-.02em;margin:12px 0 8px}
+  h1 em{font-style:italic;color:var(--ink2)}
+  .tag{color:var(--mut);font-size:13.5px;max-width:34ch}
+
+  /* glass */
+  .glass{
+    position:relative;border-radius:24px;padding:18px;margin-bottom:14px;
+    background:linear-gradient(145deg,rgba(243,239,230,.10),rgba(243,239,230,.025) 55%,rgba(243,239,230,.06));
+    border:1px solid var(--line);
+    -webkit-backdrop-filter:blur(26px) saturate(150%);backdrop-filter:blur(26px) saturate(150%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -1px 0 rgba(255,255,255,.03),0 24px 60px -20px rgba(0,0,0,.85);
+    overflow:hidden;
+  }
+  .glass::before{ /* moving sheen */
+    content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;
+    background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.07) 50%,transparent 65%);
+    background-size:250% 100%;background-position:150% 0;animation:sheen 9s ease-in-out infinite;
+  }
+  @keyframes sheen{0%,55%{background-position:150% 0}100%{background-position:-60% 0}}
+  .glass > *{position:relative}
+  .ttl{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .ttl h2{margin:0;font:600 11px/1 var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--ink2)}
+  .cap{font-size:12px;color:var(--mut)}
+
+  /* engine */
+  .pill{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--ink);padding:5px 11px;border-radius:99px;
+    border:1px solid var(--line2);background:rgba(243,239,230,.05)}
+  .pill i{width:7px;height:7px;border-radius:50%;background:var(--mut)}
+  .pill.ready i{background:var(--ink);box-shadow:0 0 10px var(--ink)}
+  .pill.busy i{background:var(--ink);animation:pulse 1s ease-in-out infinite}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+  .stat{padding:10px 11px;border-radius:14px;border:1px solid var(--line);background:rgba(0,0,0,.25)}
+  .stat small{display:block;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+  .stat b{font:500 15px var(--sans);color:var(--ink)}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+  .chip{font-size:11.5px;padding:4px 10px;border-radius:99px;border:1px solid var(--line);color:var(--mut);transition:.5s var(--ease)}
+  .chip.on{color:#0a0a0a;background:var(--ink);border-color:var(--ink)}
+  .prog{height:6px;border-radius:6px;background:rgba(243,239,230,.09);overflow:hidden;opacity:0;max-height:0;transition:.5s var(--ease)}
+  .prog.show{opacity:1;max-height:6px;margin-bottom:8px}
+  .prog i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,rgba(243,239,230,.5),var(--ink));transition:width .25s linear;position:relative}
+  .prog i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.7),transparent);transform:translateX(-100%);animation:run 1.2s linear infinite}
+  @keyframes run{to{transform:translateX(100%)}}
+  .ptxt{font-size:12px;color:var(--ink2);min-height:18px;margin-bottom:10px}
+  .btns{display:flex;gap:8px}
+
+  /* buttons */
+  button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+  .btn{flex:1;padding:13px 16px;border-radius:15px;font-weight:600;font-size:14px;transition:transform .25s var(--ease),opacity .3s,background .3s;
+    position:relative;overflow:hidden}
+  .btn:active{transform:scale(.97)}
+  .btn:disabled{opacity:.4;cursor:default}
+  .btn.pri{background:var(--ink);color:#0a0a0a;box-shadow:0 10px 30px -10px rgba(243,239,230,.5),inset 0 -2px 0 rgba(0,0,0,.12)}
+  .btn.pri::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.75) 50%,transparent 65%);transform:translateX(-120%)}
+  .btn.pri:hover::after,.btn.pri.busy::after{animation:swipe 1.4s var(--ease) infinite}
+  @keyframes swipe{to{transform:translateX(120%)}}
+  .btn.sec{flex:0 0 auto;border:1px solid var(--line2);background:rgba(243,239,230,.04);color:var(--ink2)}
+  .btn.sec:hover{background:rgba(243,239,230,.09);color:var(--ink)}
+
+  /* script */
+  textarea{width:100%;min-height:150px;resize:vertical;border-radius:16px;padding:14px;color:var(--ink);font:16px/1.6 var(--sans);
+    background:rgba(0,0,0,.35);border:1px solid var(--line);outline:none;transition:border-color .3s,box-shadow .4s}
+  textarea::placeholder{color:var(--mut)}
+  textarea:focus{border-color:var(--line2);box-shadow:0 0 0 4px rgba(243,239,230,.06)}
+  .tools{display:flex;align-items:center;justify-content:space-between;margin-top:12px;gap:10px}
+  .sw{display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--ink2);cursor:pointer;user-select:none}
+  .sw input{display:none}
+  .sw s{width:42px;height:25px;border-radius:99px;background:rgba(243,239,230,.12);border:1px solid var(--line);position:relative;transition:.4s var(--ease);flex:none}
+  .sw s::after{content:"";position:absolute;top:2px;left:2px;width:19px;height:19px;border-radius:50%;background:var(--ink2);transition:.4s var(--ease)}
+  .sw input:checked + s{background:var(--ink);border-color:var(--ink)}
+  .sw input:checked + s::after{transform:translateX(17px);background:#0a0a0a}
+  .cnt{font-size:12px;color:var(--mut);white-space:nowrap}
+
+  /* voices */
+  .voices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .voice{position:relative;text-align:left;padding:14px;border-radius:18px;border:1px solid var(--line);background:rgba(0,0,0,.28);
+    transition:transform .35s var(--ease),background .4s,border-color .4s,color .4s;overflow:hidden}
+  .voice:active{transform:scale(.97)}
+  .voice .n{font-size:11px;letter-spacing:.16em;color:var(--mut);transition:.4s}
+  .voice b{display:block;font:400 22px/1.1 var(--serif);margin:10px 0 3px}
+  .voice small{color:var(--mut);font-size:12px;transition:.4s}
+  .voice.on{background:var(--ink);color:#0a0a0a;border-color:var(--ink);box-shadow:0 14px 34px -14px rgba(243,239,230,.55);transform:translateY(-2px)}
+  .voice.on .n,.voice.on small{color:rgba(10,10,10,.6)}
+  .voice .eq{position:absolute;right:13px;top:14px;display:flex;gap:2px;align-items:flex-end;height:12px;opacity:0;transition:.4s}
+  .voice.on .eq{opacity:1}
+  .eq i{width:2.5px;background:#0a0a0a;border-radius:2px;animation:eq 1s ease-in-out infinite}
+  .eq i:nth-child(1){height:5px}.eq i:nth-child(2){height:12px;animation-delay:.2s}.eq i:nth-child(3){height:8px;animation-delay:.4s}
+  @keyframes eq{50%{transform:scaleY(.4)}}
+
+  /* sliders */
+  .sl{margin-bottom:6px}
+  .sl:last-child{margin-bottom:0}
+  .sl .r{display:flex;justify-content:space-between;font-size:13px;color:var(--ink2)}
+  .sl .r b{color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:transparent;margin:2px 0;outline:none}
+  input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(90deg,var(--ink) var(--p,50%),rgba(243,239,230,.14) var(--p,50%))}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-9px;border-radius:50%;background:var(--ink);
+    box-shadow:0 0 0 6px rgba(243,239,230,.10),0 4px 14px rgba(0,0,0,.7);transition:box-shadow .3s}
+  input[type=range]:active::-webkit-slider-thumb{box-shadow:0 0 0 10px rgba(243,239,230,.14),0 4px 14px rgba(0,0,0,.7)}
+  input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:rgba(243,239,230,.14)}
+  input[type=range]::-moz-range-progress{height:4px;border-radius:4px;background:var(--ink)}
+  input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:var(--ink);box-shadow:0 0 0 6px rgba(243,239,230,.10)}
+
+  /* generate + status */
+  .gen{width:100%;padding:17px;font-size:16px;border-radius:20px;letter-spacing:.01em}
+  #status{min-height:22px;margin:12px 4px 4px;font-size:13px;color:var(--ink2);text-align:center;transition:opacity .4s}
+
+  /* visualizer + player */
+  canvas{width:100%;height:96px;display:block}
+  .player{display:flex;align-items:center;gap:12px;margin-top:10px}
+  .pp{flex:none;width:50px;height:50px;border-radius:50%;background:var(--ink);color:#0a0a0a;display:grid;place-items:center;
+    box-shadow:0 10px 26px -8px rgba(243,239,230,.55);transition:transform .3s var(--ease)}
+  .pp:active{transform:scale(.92)}
+  .pp svg{width:20px;height:20px;fill:currentColor}
+  .seekw{flex:1;min-width:0}
+  .time{display:flex;justify-content:space-between;font-size:11.5px;color:var(--mut);font-variant-numeric:tabular-nums}
+  .dl{flex:none;width:46px;height:46px;border-radius:50%;border:1px solid var(--line2);display:grid;place-items:center;color:var(--ink2);transition:.3s;text-decoration:none}
+  .dl:hover{background:rgba(243,239,230,.1);color:var(--ink)}
+  .dl svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .glass.live{border-color:var(--line2);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 0 60px -10px rgba(243,239,230,.25),0 24px 60px -20px rgba(0,0,0,.85)}
+  .foot{text-align:center;color:var(--mut);font-size:11.5px;margin-top:22px}
+
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rise{opacity:1;transform:none}}
+</style>
 </head>
 <body>
-<main>
-  <div class="top"><div class="brand">SILENCOREX / PERSONAL TOOLS</div><div class="pill">ON-DEVICE AI</div></div>
-  <h1>VOICE<br>STUDIO.</h1>
-  <p class="sub">Write it. Choose a voice. Generate locally.</p>
+<div class="orbs"><div class="orb a"></div><div class="orb b"></div><div class="orb c"></div></div>
 
-  <section class="card">
-    <label for="script">Your script</label>
-    <textarea id="script" maxlength="1800" placeholder="Type your English or Hindi script here..."></textarea>
-    <div class="row hint"><span id="count">0 / 1800</span><span>Short scripts work best on mobile</span></div>
+<div class="wrap">
+  <header class="rise">
+    <span class="eyebrow"><i></i>On-device · Private</span>
+    <h1>Voiceover <em>Studio</em></h1>
+    <div class="tag">Script likho, deep male voice suno. Koi API nahi, sab kuch tumhare phone par.</div>
+  </header>
+
+  <!-- Voice Engine -->
+  <section class="glass rise" style="--d:.08s">
+    <div class="ttl"><h2>Voice Engine</h2><span class="pill" id="pill"><i></i><span id="pillt">Checking…</span></span></div>
+    <div class="stats">
+      <div class="stat"><small>Model</small><b id="stModel">~92 MB</b></div>
+      <div class="stat"><small>Voices</small><b id="stVoices">0 / 4</b></div>
+      <div class="stat"><small>Storage</small><b id="stStore">–</b></div>
+    </div>
+    <div class="chips">
+      <span class="chip" id="cApp">App offline</span>
+      <span class="chip" id="cEng">Engine</span>
+      <span class="chip" id="cVox">Voices</span>
+    </div>
+    <div class="prog" id="prog"><i id="progi"></i></div>
+    <div class="ptxt" id="ptxt"></div>
+    <div class="btns">
+      <button class="btn pri" id="dlBtn">Download Engine</button>
+      <button class="btn sec" id="delBtn">Delete</button>
+    </div>
   </section>
 
-  <section class="card">
-    <label for="language">Speech language</label>
-    <select id="language">
-      <option value="en">English</option>
-      <option value="hi">Hindi (Devanagari script)</option>
-    </select>
-    <p class="hint">Hinglish note: Kokoro has separate English and Hindi voices, not a dedicated mixed-language voice. For best results, use English text with English voices, and Hindi written in Devanagari with Hindi voices. Roman Hindi may be pronounced like English.</p>
+  <!-- Script -->
+  <section class="glass rise" style="--d:.16s">
+    <div class="ttl"><h2>Script</h2><span class="cap">English · Hinglish</span></div>
+    <textarea id="text" placeholder="Yahan apna script likho…&#10;e.g. Bhai, aaj hum ek zabardast cheez seekhne wale hain."></textarea>
+    <div class="tools">
+      <label class="sw"><input type="checkbox" id="hing" checked><s></s>Hinglish fix</label>
+      <span class="cnt" id="cnt">0 chars</span>
+    </div>
   </section>
 
-  <section class="card">
-    <div class="row"><label>Choose your voice</label><span class="hint" id="voiceType">English male</span></div>
-    <div class="grid" id="voices"></div>
+  <!-- Voice -->
+  <section class="glass rise" style="--d:.24s">
+    <div class="ttl"><h2>Voice</h2><span class="cap">Male</span></div>
+    <div class="voices" id="voices"></div>
   </section>
 
-  <section class="card">
-    <div class="row"><b>Neural engine</b><span class="hint">Kokoro-82M</span></div>
-    <p class="hint">First setup downloads the model (about 295 MB). Keep this page open and use Wi-Fi. Generation runs on your device after the model loads.</p>
-    <div id="status" class="status">Engine not loaded. Tap “Load AI Engine” when you are ready.</div>
-    <button id="load" class="secondary" style="width:100%;margin-top:12px">Load AI Engine</button>
-    <button id="generate" class="primary" disabled>Generate voice</button>
-    <audio id="player" controls class="hide"></audio>
-    <a id="download" class="download hide" download="silencorex-voice.wav">Download WAV audio</a>
+  <!-- Tuning -->
+  <section class="glass rise" style="--d:.32s">
+    <div class="ttl"><h2>Tuning</h2></div>
+    <div class="sl"><div class="r"><span>Speed</span><b id="spv"></b></div><input type="range" id="speed" min="0.7" max="1.3" step="0.01" value="0.98"></div>
+    <div class="sl"><div class="r"><span>Deepness</span><b id="dpv"></b></div><input type="range" id="deep" min="0.82" max="1" step="0.01" value="0.93"></div>
+    <div class="sl"><div class="r"><span>Bass &amp; warmth</span><b id="bsv"></b></div><input type="range" id="bass" min="0" max="9" step="1" value="5"></div>
   </section>
 
-  <p class="foot">Personal project. Text is processed locally by the neural model; the model and browser runtime are downloaded from their official hosts during setup. The app does not send your script to a voice-generation API. Browser storage may be cleared by Android, so keep a copy of important audio exports.</p>
-</main>
+  <div class="rise" style="--d:.4s"><button class="btn pri gen" id="go">Generate Voice</button></div>
+  <div id="status"></div>
+
+  <!-- Output -->
+  <section class="glass rise" id="outCard" style="--d:.48s">
+    <div class="ttl"><h2>Output</h2><span class="cap" id="outCap">Waiting for script</span></div>
+    <canvas id="viz"></canvas>
+    <div class="player">
+      <button class="pp" id="pp" aria-label="Play" disabled></button>
+      <div class="seekw">
+        <input type="range" id="seek" min="0" max="1000" value="0" step="1" disabled>
+        <div class="time"><span id="tcur">0:00</span><span id="tdur">0:00</span></div>
+      </div>
+      <a class="dl" id="dl" aria-label="Download WAV" download="voiceover.wav" style="opacity:.35;pointer-events:none">
+        <svg viewBox="0 0 24 24"><path d="M12 4v11"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg>
+      </a>
+    </div>
+    <audio id="player" preload="auto"></audio>
+  </section>
+
+  <div class="foot rise" style="--d:.56s">Pehli baar download ke baad sab offline chalta hai.</div>
+</div>
 
 <script type="module">
-  import { FilesetResolver, TextToSpeech } from
-    "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-audio/audio_bundle.mjs";
+import { KokoroTTS } from "https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm";
 
-  const MODEL_GPU = "https://huggingface.co/litert-community/Kokoro-82M/resolve/main/kokoro_int8_gpu_fp16.litertlm";
-  const MODEL_CPU = "https://huggingface.co/litert-community/Kokoro-82M/resolve/main/kokoro_int8_fp16.litertlm";
-  const WASM = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-audio/wasm";
+const $ = (id) => document.getElementById(id);
+const MODEL_ID = "onnx-community/Kokoro-82M-v1.0-ONNX";
+const VOICES = [
+  { id: "am_michael", name: "Michael", desc: "Warm · Deep" },
+  { id: "am_fenrir",  name: "Fenrir",  desc: "Bold · Strong" },
+  { id: "bm_george",  name: "George",  desc: "British · Rich" },
+  { id: "am_onyx",    name: "Onyx",    desc: "Dark · Heavy" },
+];
+const MB = (b) => (b / 1048576).toFixed(b > 1e8 ? 0 : 1);
+const fmtT = (s) => isFinite(s) ? Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0") : "0:00";
+const store = {
+  get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch {} },
+};
 
-  const voiceSets = {
-    en: [
-      {id:"am_onyx",name:"ONYX",desc:"Deep, weighty"},
-      {id:"am_michael",name:"MICHAEL",desc:"Warm, natural"},
-      {id:"am_adam",name:"ADAM",desc:"Bold, energetic"},
-      {id:"am_fenrir",name:"FENRIR",desc:"Dramatic, firm"}
-    ],
-    hi: [
-      {id:"hm_omega",name:"OMEGA",desc:"Hindi male"},
-      {id:"hm_psi",name:"PSI",desc:"Hindi male"}
-    ]
+/* ---------- Service worker (offline app) ---------- */
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js").then(() => setTimeout(refreshStatus, 1500)).catch(() => {});
+}
+
+/* ---------- Voice cards ---------- */
+let voice = store.get("voice", VOICES[0].id);
+if (!VOICES.some(v => v.id === voice)) voice = VOICES[0].id;
+const vbox = $("voices");
+VOICES.forEach((v, i) => {
+  const b = document.createElement("button");
+  b.className = "voice" + (v.id === voice ? " on" : "");
+  b.innerHTML = `<span class="n">0${i + 1}</span><span class="eq"><i></i><i></i><i></i></span><b>${v.name}</b><small>${v.desc}</small>`;
+  b.onclick = () => {
+    voice = v.id; store.set("voice", voice);
+    [...vbox.children].forEach(c => c.classList.remove("on")); b.classList.add("on");
   };
+  vbox.appendChild(b);
+});
 
-  const $ = id => document.getElementById(id);
-  let tts = null, selectedVoice = "am_onyx", audioUrl = null;
-  const status = (message, kind="") => { $("status").textContent = message; $("status").className = "status " + kind; };
+/* ---------- Sliders ---------- */
+function bindRange(id, out, fmt) {
+  const el = $(id), saved = store.get("r_" + id, null);
+  if (saved !== null) el.value = saved;
+  const f = () => {
+    const p = (el.value - el.min) / (el.max - el.min) * 100;
+    el.style.setProperty("--p", p + "%");
+    if (out) $(out).textContent = fmt(el.value);
+    if (out) store.set("r_" + id, el.value);
+  };
+  el.addEventListener("input", f); f();
+}
+bindRange("speed", "spv", v => (+v).toFixed(2) + "×");
+bindRange("deep", "dpv", v => (+v).toFixed(2));
+bindRange("bass", "bsv", v => v + " dB");
 
-  function renderVoices(){
-    const lang = $("language").value;
-    const list = voiceSets[lang];
-    if(!list.some(v => v.id === selectedVoice)) selectedVoice = list[0].id;
-    $("voiceType").textContent = lang === "en" ? "American English male" : "Hindi male";
-    $("voices").replaceChildren();
-    list.forEach(v => {
-      const b = document.createElement("button");
-      b.className = "voice" + (selectedVoice === v.id ? " active" : "");
-      b.innerHTML = `<b>${v.name}</b><small>${v.desc}</small>`;
-      b.addEventListener("click", () => { selectedVoice = v.id; renderVoices(); });
-      $("voices").append(b);
-    });
-  }
+/* ---------- Script box ---------- */
+$("text").value = store.get("script", "");
+const upCnt = () => { $("cnt").textContent = $("text").value.length + " chars"; store.set("script", $("text").value); };
+$("text").addEventListener("input", upCnt); upCnt();
+$("hing").checked = store.get("hing", "1") === "1";
+$("hing").onchange = () => store.set("hing", $("hing").checked ? "1" : "0");
 
-  $("language").addEventListener("change", renderVoices);
-  $("script").addEventListener("input", () => $("count").textContent = `${$("script").value.length} / 1800`);
-  renderVoices();
+/* ---------- Hinglish respelling ---------- */
+const HING = {
+  "hai":"hayy","hain":"hayn","nahi":"nahee","nahin":"nahee","kya":"kyaa","kyun":"kyoon","kyu":"kyoon",
+  "bhai":"bhaai","tum":"toom","mera":"mayra","meri":"mayree","tera":"tayra","teri":"tayree",
+  "kaise":"kaisay","kaisa":"kaisaa","accha":"achhaa","acha":"achhaa","bahut":"bahoot","bohot":"bahoot",
+  "zabardast":"zabardust","chalo":"chaalo","dekho":"daykho","suno":"soono","karna":"karnaa",
+  "hoga":"hogaa","hogi":"hogee","tha":"thaa","thi":"thee","main":"mayn","mein":"mayn","se":"say",
+  "ka":"kaa","ki":"kee","ke":"kay","par":"pur","lekin":"laykin","magar":"mugar","abhi":"abhee",
+  "ajj":"aaj","kal":"kul","sab":"sub","kuch":"kooch","koi":"koyee","wala":"waalaa","wali":"waalee",
+  "wale":"waalay","ek":"ayk","do":"doh","paisa":"paisaa","log":"loag","matlab":"matlub"
+};
+const hinglish = (t) => t.replace(/[A-Za-z]+/g, w => HING[w.toLowerCase()] ?? w);
 
-  async function loadEngine(){
-    $("load").disabled = true;
-    status("Preparing browser audio runtime…");
-    try{
-      const audio = await FilesetResolver.forAudioTasks(WASM);
-      const hasWebGPU = !!navigator.gpu;
-      const modelUrl = hasWebGPU ? MODEL_GPU : MODEL_CPU;
-      const delegate = hasWebGPU ? "GPU" : "CPU";
-      status(`Loading ${delegate} model. First download is about 295 MB. This can take a while…`);
-      tts = await TextToSpeech.createFromOptions(audio, {
-        baseOptions: { modelAssetPath: modelUrl, delegate },
-        defaultVoiceId: selectedVoice,
-        speakingRate: 1.0
-      });
-      status(`AI engine ready. ${delegate} mode detected. Your script stays on this device during synthesis.`, "good");
-      $("generate").disabled = false;
-      $("load").textContent = "AI Engine Ready";
-    }catch(err){
-      console.error(err);
-      status("Could not load the AI engine.\nCheck your connection, available memory and browser support, then reload and try again.\n\n" + (err?.message || String(err)), "bad");
-      $("load").disabled = false;
+/* ---------- Engine manager ---------- */
+let tts = null, loading = null, busyDL = false;
+
+async function allCacheEntries() {
+  const out = [];
+  try {
+    for (const n of await caches.keys()) {
+      const c = await caches.open(n);
+      for (const r of await c.keys()) out.push({ cache: n, url: r.url });
     }
-  }
-  $("load").addEventListener("click", loadEngine);
+  } catch {}
+  return out;
+}
+async function refreshStatus() {
+  const entries = await allCacheEntries();
+  const k = entries.filter(e => e.url.includes("Kokoro-82M"));
+  const modelOK = k.some(e => /\.onnx(\?|$)/.test(e.url));
+  const vc = VOICES.filter(v => k.some(e => e.url.includes(`/voices/${v.id}.bin`))).length;
+  const appOK = entries.some(e => e.cache.startsWith("vo-app"));
+  $("stVoices").textContent = `${vc} / ${VOICES.length}`;
+  $("cApp").classList.toggle("on", appOK);
+  $("cEng").classList.toggle("on", modelOK);
+  $("cVox").classList.toggle("on", vc === VOICES.length);
+  try {
+    const est = await navigator.storage.estimate();
+    $("stStore").textContent = est.usage ? MB(est.usage) + " MB" : "0 MB";
+  } catch { $("stStore").textContent = "–"; }
 
-  function wavBlob(floatSamples, sampleRate){
-    const samples = floatSamples instanceof Float32Array ? floatSamples : new Float32Array(floatSamples);
-    const buffer = new ArrayBuffer(44 + samples.length * 2);
-    const view = new DataView(buffer);
-    const write = (offset, text) => { for(let i=0;i<text.length;i++) view.setUint8(offset+i,text.charCodeAt(i)); };
-    write(0,"RIFF"); view.setUint32(4,36+samples.length*2,true); write(8,"WAVE");
-    write(12,"fmt "); view.setUint32(16,16,true); view.setUint16(20,1,true);
-    view.setUint16(22,1,true); view.setUint32(24,sampleRate,true);
-    view.setUint32(28,sampleRate*2,true); view.setUint16(32,2,true); view.setUint16(34,16,true);
-    write(36,"data"); view.setUint32(40,samples.length*2,true);
-    let offset=44;
-    for(let i=0;i<samples.length;i++){
-      const s=Math.max(-1,Math.min(1,samples[i]));
-      view.setInt16(offset, s < 0 ? s*32768 : s*32767, true); offset+=2;
+  if (!busyDL) {
+    const full = modelOK && vc === VOICES.length;
+    setPill(full ? "ready" : "", full ? "Ready · Offline" : modelOK ? "Voices pending" : "Not downloaded");
+    $("dlBtn").disabled = full;
+    $("dlBtn").textContent = full ? "Downloaded ✓" : modelOK ? "Download Voices" : "Download Engine";
+    $("delBtn").disabled = !modelOK && vc === 0;
+  }
+  return { modelOK, vc };
+}
+function setPill(cls, text) { $("pill").className = "pill " + cls; $("pillt").textContent = text; }
+
+const files = {}; let maxPct = 0;
+function onProgress(p) {
+  if (!p.file) return;
+  const f = files[p.file] || (files[p.file] = { loaded: 0, total: 0 });
+  if (p.total) f.total = p.total;
+  if (p.status === "done") f.loaded = f.total;
+  else if (typeof p.loaded === "number") f.loaded = p.loaded;
+  let L = 0, T = 0; for (const x of Object.values(files)) { L += x.loaded; T += x.total; }
+  if (!T) return;
+  maxPct = Math.max(maxPct, L / T * 100);
+  $("progi").style.width = maxPct + "%";
+  $("ptxt").textContent = maxPct >= 99.5 ? "Engine start ho raha hai…" : `Downloading ${MB(L)} / ${MB(T)} MB · ${Math.round(maxPct)}%`;
+}
+
+function ensureEngine() {
+  if (tts) return Promise.resolve(tts);
+  if (loading) return loading;
+  loading = (async () => {
+    busyDL = true; maxPct = 0; for (const k in files) delete files[k];
+    $("prog").classList.add("show"); $("progi").style.width = "0%";
+    setPill("busy", "Downloading"); $("dlBtn").disabled = true; $("delBtn").disabled = true;
+    try { navigator.storage?.persist?.(); } catch {}
+    try {
+      tts = await KokoroTTS.from_pretrained(MODEL_ID, { dtype: "q8", device: "wasm", progress_callback: onProgress });
+    } catch (e) { tts = null; throw e; }
+    finally {
+      loading = null; busyDL = false; $("prog").classList.remove("show"); $("ptxt").textContent = "";
+      await refreshStatus();
     }
-    return new Blob([buffer],{type:"audio/wav"});
-  }
+    return tts;
+  })();
+  return loading;
+}
 
-  $("generate").addEventListener("click", async () => {
-    const text = $("script").value.trim();
-    if(!text){ status("Add a script first.", "bad"); return; }
-    if(!tts){ status("Load the AI engine first.", "bad"); return; }
-    $("generate").disabled = true;
-    status("Generating on your device…");
-    try{
-      const result = await tts.synthesize(text, {voiceId:selectedVoice});
-      const blob = wavBlob(result.samples, result.sampleRateHz);
-      if(audioUrl) URL.revokeObjectURL(audioUrl);
-      audioUrl = URL.createObjectURL(blob);
-      $("player").src = audioUrl;
-      $("player").classList.remove("hide");
-      $("download").href = audioUrl;
-      $("download").classList.remove("hide");
-      status("Voice generated successfully. Preview it or download the WAV.", "good");
-    }catch(err){
-      console.error(err);
-      status("Generation failed. Try a shorter script or another voice.\n" + (err?.message || String(err)), "bad");
-    }finally{
-      $("generate").disabled = false;
+$("dlBtn").onclick = async () => {
+  try {
+    await ensureEngine();
+    busyDL = true; setPill("busy", "Voices"); $("dlBtn").disabled = true; $("delBtn").disabled = true;
+    $("prog").classList.add("show"); $("progi").style.width = "0%";
+    for (let i = 0; i < VOICES.length; i++) {
+      $("ptxt").textContent = `Voice ${i + 1}/${VOICES.length}: ${VOICES[i].name}…`;
+      $("progi").style.width = (i / VOICES.length * 100) + "%";
+      try { await tts.generate("Ready.", { voice: VOICES[i].id }); } catch (e) { console.warn(e); }
+      await refreshStatus();
     }
-  });
-
-  if("serviceWorker" in navigator){
-    window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(console.warn));
+    $("progi").style.width = "100%";
+  } catch (e) {
+    console.error(e); $("ptxt").textContent = "Download fail: " + (e.message || e) + " (internet check karo)";
+  } finally {
+    busyDL = false; setTimeout(() => { $("prog").classList.remove("show"); }, 600);
+    await refreshStatus();
   }
+};
+
+$("delBtn").onclick = async () => {
+  if (!confirm("Engine aur voices delete kar dun? Dobara download karna padega.")) return;
+  try {
+    tts = null;
+    for (const n of await caches.keys()) {
+      const c = await caches.open(n);
+      for (const r of await c.keys()) if (r.url.includes("Kokoro-82M")) await c.delete(r);
+    }
+    $("ptxt").textContent = "Deleted. Space free ho gaya.";
+  } catch (e) { $("ptxt").textContent = "Delete error: " + (e.message || e); }
+  await refreshStatus();
+};
+refreshStatus();
+
+/* ---------- Audio processing ---------- */
+async function polish(f32, sr, rate, bassDb) {
+  const len = Math.ceil(f32.length / rate);
+  const ctx = new OfflineAudioContext(1, len, sr);
+  const buf = ctx.createBuffer(1, f32.length, sr); buf.copyToChannel(f32, 0);
+  const src = ctx.createBufferSource(); src.buffer = buf; src.playbackRate.value = rate;
+  const low = ctx.createBiquadFilter(); low.type = "lowshelf"; low.frequency.value = 140; low.gain.value = bassDb;
+  const hi = ctx.createBiquadFilter(); hi.type = "highshelf"; hi.frequency.value = 7000; hi.gain.value = -2;
+  const comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -20; comp.ratio.value = 3; comp.attack.value = 0.01; comp.release.value = 0.2;
+  src.connect(low); low.connect(hi); hi.connect(comp); comp.connect(ctx.destination); src.start();
+  return (await ctx.startRendering()).getChannelData(0);
+}
+function toWav(f32, sr) {
+  let peak = 0; for (let i = 0; i < f32.length; i++) peak = Math.max(peak, Math.abs(f32[i]));
+  const g = peak > 0.98 ? 0.98 / peak : 1;
+  const buf = new ArrayBuffer(44 + f32.length * 2), v = new DataView(buf);
+  const w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, "RIFF"); v.setUint32(4, 36 + f32.length * 2, true); w(8, "WAVEfmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  w(36, "data"); v.setUint32(40, f32.length * 2, true);
+  for (let i = 0; i < f32.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, f32[i] * g)) * 32767, true);
+  return new Blob([buf], { type: "audio/wav" });
+}
+function splitText(t) {
+  const parts = t.replace(/\s+/g, " ").match(/[^.!?।\n]+[.!?।]?/g) || [t];
+  const out = []; let cur = "";
+  for (const p of parts) {
+    if ((cur + p).length > 220) { if (cur) out.push(cur.trim()); cur = p; } else cur += " " + p;
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+}
+
+/* ---------- Generate ---------- */
+let generating = false;
+const setStatus = (t) => { $("status").textContent = t; };
+$("go").onclick = async () => {
+  let text = $("text").value.trim();
+  if (!text) { setStatus("Pehle script likho 🙂"); return; }
+  if (generating) return;
+  generating = true; $("go").disabled = true; $("go").classList.add("busy");
+  $("outCap").textContent = "Generating…";
+  try {
+    if (!tts) setStatus("Engine load ho raha hai…");
+    await ensureEngine();
+    if ($("hing").checked) text = hinglish(text);
+    const rate = +$("deep").value, speed = +$("speed").value, bass = +$("bass").value;
+    const chunks = splitText(text), pcm = []; let sr = 24000;
+    for (let i = 0; i < chunks.length; i++) {
+      setStatus(`Generating ${i + 1} / ${chunks.length}…`);
+      const a = await tts.generate(chunks[i], { voice, speed: speed / rate });
+      sr = a.sampling_rate; pcm.push(a.audio, new Float32Array(Math.floor(sr * 0.12)));
+    }
+    const total = pcm.reduce((n, c) => n + c.length, 0), all = new Float32Array(total);
+    let o = 0; for (const c of pcm) { all.set(c, o); o += c.length; }
+    setStatus("Deep + premium polish…");
+    const fin = await polish(all, sr, rate, bass);
+    const url = URL.createObjectURL(toWav(fin, sr));
+    if (au.dataset.url) URL.revokeObjectURL(au.dataset.url);
+    au.dataset.url = url; au.src = url;
+    const name = VOICES.find(v => v.id === voice).name;
+    $("dl").href = url; $("dl").download = `voiceover-${name.toLowerCase()}.wav`;
+    $("dl").style.opacity = 1; $("dl").style.pointerEvents = "auto";
+    $("pp").disabled = false; $("seek").disabled = false;
+    $("outCap").textContent = `${name} · ${fmtT(fin.length / sr)}`;
+    setStatus("Ho gaya ✨");
+    au.play().catch(() => {});
+  } catch (e) {
+    console.error(e); setStatus("Error: " + (e.message || e)); $("outCap").textContent = "Error";
+  } finally { generating = false; $("go").disabled = false; $("go").classList.remove("busy"); }
+};
+
+/* ---------- Player + visualizer ---------- */
+const au = $("player"), ICON_PLAY = '<svg viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>',
+  ICON_PAUSE = '<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1.3"/><rect x="14" y="5" width="4" height="14" rx="1.3"/></svg>';
+$("pp").innerHTML = ICON_PLAY;
+$("pp").onclick = () => au.paused ? au.play() : au.pause();
+let actx, analyser, fdata;
+function setupAnalyser() {
+  if (actx) { actx.resume?.(); return; }
+  try {
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    const s = actx.createMediaElementSource(au);
+    analyser = actx.createAnalyser(); analyser.fftSize = 128; analyser.smoothingTimeConstant = 0.82;
+    s.connect(analyser); analyser.connect(actx.destination);
+    fdata = new Uint8Array(analyser.frequencyBinCount);
+  } catch (e) { actx = null; analyser = null; }
+}
+au.onplay = () => { setupAnalyser(); $("pp").innerHTML = ICON_PAUSE; $("outCard").classList.add("live"); };
+au.onpause = () => { $("pp").innerHTML = ICON_PLAY; $("outCard").classList.remove("live"); };
+au.onended = au.onpause;
+au.ontimeupdate = () => {
+  if (au.duration) $("seek").value = au.currentTime / au.duration * 1000;
+  $("seek").style.setProperty("--p", (au.currentTime / (au.duration || 1) * 100) + "%");
+  $("tcur").textContent = fmtT(au.currentTime);
+};
+au.onloadedmetadata = () => { $("tdur").textContent = fmtT(au.duration); };
+$("seek").oninput = () => { if (au.duration) au.currentTime = $("seek").value / 1000 * au.duration; };
+$("seek").style.setProperty("--p", "0%");
+
+const cv = $("viz"), cx = cv.getContext("2d");
+function fit() { const r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1; cv.width = r.width * d; cv.height = r.height * d; cx.setTransform(d, 0, 0, d, 0, 0); }
+fit(); addEventListener("resize", fit);
+function frame(t) {
+  const w = cv.clientWidth, h = cv.clientHeight, n = 44, gap = 4, bw = (w - gap * (n - 1)) / n;
+  cx.clearRect(0, 0, w, h);
+  const playing = analyser && !au.paused;
+  if (playing) analyser.getByteFrequencyData(fdata);
+  const grad = cx.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, "rgba(243,239,230,.95)"); grad.addColorStop(1, "rgba(243,239,230,.35)");
+  cx.fillStyle = grad;
+  for (let i = 0; i < n; i++) {
+    let v;
+    if (playing) { const k = Math.floor(Math.abs(i - n / 2) / (n / 2) * fdata.length * 0.72); v = Math.pow(fdata[k] / 255, 1.15); }
+    else v = 0.07 + 0.05 * Math.sin(t / 700 + i * 0.45) + (generating ? 0.22 * Math.abs(Math.sin(t / 260 + i * 0.55)) : 0);
+    const bh = Math.max(3, v * h * 0.92), x = i * (bw + gap), y = (h - bh) / 2;
+    cx.beginPath(); cx.roundRect ? cx.roundRect(x, y, bw, bh, bw / 2) : cx.rect(x, y, bw, bh); cx.fill();
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
 </script>
 </body>
 </html>
