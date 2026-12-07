@@ -3,309 +3,232 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#050505">
-<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#F3F3F0">
+<meta name="color-scheme" content="light">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>Voiceover Studio</title>
 <style>
-  :root{
-    --bg:#050505; --ink:#f3efe6; --ink2:rgba(243,239,230,.62); --mut:rgba(243,239,230,.42);
-    --line:rgba(243,239,230,.12); --line2:rgba(243,239,230,.22);
-    --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
-    --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    --ease:cubic-bezier(.22,1,.36,1);
-  }
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html{background:var(--bg)}
-  body{
-    margin:0;color:var(--ink);font:15px/1.55 var(--sans);min-height:100vh;
-    padding:max(18px,env(safe-area-inset-top)) 16px max(40px,env(safe-area-inset-bottom));
-    background:radial-gradient(120% 80% at 50% -10%,#14130f 0%,var(--bg) 60%);
-    overflow-x:hidden;
-  }
-  /* ambient glow orbs */
-  .orbs{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
-  .orb{position:absolute;border-radius:50%;filter:blur(70px);opacity:.55;
-    background:radial-gradient(circle,rgba(243,239,230,.26),rgba(243,239,230,0) 68%)}
-  .orb.a{width:380px;height:380px;top:-90px;left:-120px;animation:driftA 22s ease-in-out infinite alternate}
-  .orb.b{width:320px;height:320px;top:42%;right:-140px;animation:driftB 27s ease-in-out infinite alternate;opacity:.4}
-  .orb.c{width:420px;height:420px;bottom:-180px;left:10%;animation:driftA 31s ease-in-out infinite alternate-reverse;opacity:.3}
-  @keyframes driftA{to{transform:translate(70px,90px) scale(1.15)}}
-  @keyframes driftB{to{transform:translate(-80px,-60px) scale(.9)}}
-  .wrap{max-width:560px;margin:0 auto}
-
-  /* entrance */
-  .rise{opacity:0;transform:translateY(18px);animation:rise .9s var(--ease) forwards;animation-delay:var(--d,0s)}
-  @keyframes rise{to{opacity:1;transform:none}}
-
-  /* header */
-  header{padding:14px 4px 18px}
-  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--ink2)}
-  .eyebrow i{width:6px;height:6px;border-radius:50%;background:var(--ink);box-shadow:0 0 12px var(--ink);animation:pulse 2.4s ease-in-out infinite}
-  @keyframes pulse{50%{opacity:.35;transform:scale(.8)}}
-  h1{font:400 clamp(38px,11vw,54px)/1.02 var(--serif);letter-spacing:-.02em;margin:12px 0 8px}
-  h1 em{font-style:italic;color:var(--ink2)}
-  .tag{color:var(--mut);font-size:13.5px;max-width:34ch}
-
-  /* glass */
-  .glass{
-    position:relative;border-radius:24px;padding:18px;margin-bottom:14px;
-    background:linear-gradient(145deg,rgba(243,239,230,.10),rgba(243,239,230,.025) 55%,rgba(243,239,230,.06));
-    border:1px solid var(--line);
-    -webkit-backdrop-filter:blur(26px) saturate(150%);backdrop-filter:blur(26px) saturate(150%);
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -1px 0 rgba(255,255,255,.03),0 24px 60px -20px rgba(0,0,0,.85);
-    overflow:hidden;
-  }
-  .glass::before{ /* moving sheen */
-    content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;
-    background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.07) 50%,transparent 65%);
-    background-size:250% 100%;background-position:150% 0;animation:sheen 9s ease-in-out infinite;
-  }
-  @keyframes sheen{0%,55%{background-position:150% 0}100%{background-position:-60% 0}}
-  .glass > *{position:relative}
-  .ttl{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
-  .ttl h2{margin:0;font:600 11px/1 var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--ink2)}
-  .cap{font-size:12px;color:var(--mut)}
-
-  /* engine */
-  .pill{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--ink);padding:5px 11px;border-radius:99px;
-    border:1px solid var(--line2);background:rgba(243,239,230,.05)}
-  .pill i{width:7px;height:7px;border-radius:50%;background:var(--mut)}
-  .pill.ready i{background:var(--ink);box-shadow:0 0 10px var(--ink)}
-  .pill.busy i{background:var(--ink);animation:pulse 1s ease-in-out infinite}
-  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
-  .stat{padding:10px 11px;border-radius:14px;border:1px solid var(--line);background:rgba(0,0,0,.25)}
-  .stat small{display:block;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
-  .stat b{font:500 15px var(--sans);color:var(--ink)}
-  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
-  .chip{font-size:11.5px;padding:4px 10px;border-radius:99px;border:1px solid var(--line);color:var(--mut);transition:.5s var(--ease)}
-  .chip.on{color:#0a0a0a;background:var(--ink);border-color:var(--ink)}
-  .prog{height:6px;border-radius:6px;background:rgba(243,239,230,.09);overflow:hidden;opacity:0;max-height:0;transition:.5s var(--ease)}
-  .prog.show{opacity:1;max-height:6px;margin-bottom:8px}
-  .prog i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,rgba(243,239,230,.5),var(--ink));transition:width .25s linear;position:relative}
-  .prog i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.7),transparent);transform:translateX(-100%);animation:run 1.2s linear infinite}
-  @keyframes run{to{transform:translateX(100%)}}
-  .ptxt{font-size:12px;color:var(--ink2);min-height:18px;margin-bottom:10px}
-  .btns{display:flex;gap:8px}
-
-  /* buttons */
-  button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
-  .btn{flex:1;padding:13px 16px;border-radius:15px;font-weight:600;font-size:14px;transition:transform .25s var(--ease),opacity .3s,background .3s;
-    position:relative;overflow:hidden}
-  .btn:active{transform:scale(.97)}
-  .btn:disabled{opacity:.4;cursor:default}
-  .btn.pri{background:var(--ink);color:#0a0a0a;box-shadow:0 10px 30px -10px rgba(243,239,230,.5),inset 0 -2px 0 rgba(0,0,0,.12)}
-  .btn.pri::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.75) 50%,transparent 65%);transform:translateX(-120%)}
-  .btn.pri:hover::after,.btn.pri.busy::after{animation:swipe 1.4s var(--ease) infinite}
-  @keyframes swipe{to{transform:translateX(120%)}}
-  .btn.sec{flex:0 0 auto;border:1px solid var(--line2);background:rgba(243,239,230,.04);color:var(--ink2)}
-  .btn.sec:hover{background:rgba(243,239,230,.09);color:var(--ink)}
-
-  /* script */
-  textarea{width:100%;min-height:150px;resize:vertical;border-radius:16px;padding:14px;color:var(--ink);font:16px/1.6 var(--sans);
-    background:rgba(0,0,0,.35);border:1px solid var(--line);outline:none;transition:border-color .3s,box-shadow .4s}
-  textarea::placeholder{color:var(--mut)}
-  textarea:focus{border-color:var(--line2);box-shadow:0 0 0 4px rgba(243,239,230,.06)}
-  .tools{display:flex;align-items:center;justify-content:space-between;margin-top:12px;gap:10px}
-  .sw{display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--ink2);cursor:pointer;user-select:none}
-  .sw input{display:none}
-  .sw s{width:42px;height:25px;border-radius:99px;background:rgba(243,239,230,.12);border:1px solid var(--line);position:relative;transition:.4s var(--ease);flex:none}
-  .sw s::after{content:"";position:absolute;top:2px;left:2px;width:19px;height:19px;border-radius:50%;background:var(--ink2);transition:.4s var(--ease)}
-  .sw input:checked + s{background:var(--ink);border-color:var(--ink)}
-  .sw input:checked + s::after{transform:translateX(17px);background:#0a0a0a}
-  .cnt{font-size:12px;color:var(--mut);white-space:nowrap}
-
-  /* voices */
-  .voices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .voice{position:relative;text-align:left;padding:14px;border-radius:18px;border:1px solid var(--line);background:rgba(0,0,0,.28);
-    transition:transform .35s var(--ease),background .4s,border-color .4s,color .4s;overflow:hidden}
-  .voice:active{transform:scale(.97)}
-  .voice .n{font-size:11px;letter-spacing:.16em;color:var(--mut);transition:.4s}
-  .voice b{display:block;font:400 22px/1.1 var(--serif);margin:10px 0 3px}
-  .voice small{color:var(--mut);font-size:12px;transition:.4s}
-  .voice.on{background:var(--ink);color:#0a0a0a;border-color:var(--ink);box-shadow:0 14px 34px -14px rgba(243,239,230,.55);transform:translateY(-2px)}
-  .voice.on .n,.voice.on small{color:rgba(10,10,10,.6)}
-  .voice .eq{position:absolute;right:13px;top:14px;display:flex;gap:2px;align-items:flex-end;height:12px;opacity:0;transition:.4s}
-  .voice.on .eq{opacity:1}
-  .eq i{width:2.5px;background:#0a0a0a;border-radius:2px;animation:eq 1s ease-in-out infinite}
-  .eq i:nth-child(1){height:5px}.eq i:nth-child(2){height:12px;animation-delay:.2s}.eq i:nth-child(3){height:8px;animation-delay:.4s}
-  @keyframes eq{50%{transform:scaleY(.4)}}
-
-  /* sliders */
-  .sl{margin-bottom:6px}
-  .sl:last-child{margin-bottom:0}
-  .sl .r{display:flex;justify-content:space-between;font-size:13px;color:var(--ink2)}
-  .sl .r b{color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums}
-  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:transparent;margin:2px 0;outline:none}
-  input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(90deg,var(--ink) var(--p,50%),rgba(243,239,230,.14) var(--p,50%))}
-  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-9px;border-radius:50%;background:var(--ink);
-    box-shadow:0 0 0 6px rgba(243,239,230,.10),0 4px 14px rgba(0,0,0,.7);transition:box-shadow .3s}
-  input[type=range]:active::-webkit-slider-thumb{box-shadow:0 0 0 10px rgba(243,239,230,.14),0 4px 14px rgba(0,0,0,.7)}
-  input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:rgba(243,239,230,.14)}
-  input[type=range]::-moz-range-progress{height:4px;border-radius:4px;background:var(--ink)}
-  input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:var(--ink);box-shadow:0 0 0 6px rgba(243,239,230,.10)}
-
-  /* generate + status */
-  .gen{width:100%;padding:17px;font-size:16px;border-radius:20px;letter-spacing:.01em}
-  #status{min-height:22px;margin:12px 4px 4px;font-size:13px;color:var(--ink2);text-align:center;transition:opacity .4s}
-
-  /* visualizer + player */
-  canvas{width:100%;height:96px;display:block}
-  .player{display:flex;align-items:center;gap:12px;margin-top:10px}
-  .pp{flex:none;width:50px;height:50px;border-radius:50%;background:var(--ink);color:#0a0a0a;display:grid;place-items:center;
-    box-shadow:0 10px 26px -8px rgba(243,239,230,.55);transition:transform .3s var(--ease)}
-  .pp:active{transform:scale(.92)}
-  .pp svg{width:20px;height:20px;fill:currentColor}
-  .seekw{flex:1;min-width:0}
-  .time{display:flex;justify-content:space-between;font-size:11.5px;color:var(--mut);font-variant-numeric:tabular-nums}
-  .dl{flex:none;width:46px;height:46px;border-radius:50%;border:1px solid var(--line2);display:grid;place-items:center;color:var(--ink2);transition:.3s;text-decoration:none}
-  .dl:hover{background:rgba(243,239,230,.1);color:var(--ink)}
-  .dl svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-  .glass.live{border-color:var(--line2);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 0 60px -10px rgba(243,239,230,.25),0 24px 60px -20px rgba(0,0,0,.85)}
-  .foot{text-align:center;color:var(--mut);font-size:11.5px;margin-top:22px}
-
-  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rise{opacity:1;transform:none}}
+:root{--bg:#F3F3F0;--paper:#FBFBF9;--ink:#000;--mut:rgba(0,0,0,.56);--line:rgba(0,0,0,.14);--ease:cubic-bezier(.22,1,.36,1);
+  --sans:ui-sans-serif,-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg)}
+body{margin:0;color:var(--ink);font:15px/1.5 var(--sans);padding:max(20px,env(safe-area-inset-top)) 20px calc(118px + env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.wrap{max-width:560px;margin:0 auto;display:flex;flex-direction:column}
+body.nomodel #models{order:-1;border-top:0}
+header{padding:10px 0 24px;order:-2}
+h1{font:700 clamp(32px,9.5vw,44px)/1 var(--sans);letter-spacing:-.04em;margin:0 0 10px}
+#eng{margin:0;color:var(--mut);font-size:14px;display:flex;align-items:center;gap:8px}
+#eng i{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--ink)}
+#eng.ok i{background:var(--ink)}
+.sec{padding:24px 0;border-top:1px solid var(--line)}
+.sec h2{font:600 15px/1.2 var(--sans);margin:0 0 14px;display:flex;justify-content:space-between;align-items:baseline}
+.sec h2 span{font-weight:400;color:var(--mut);font-size:13px}
+.note{margin:0 0 14px;color:var(--mut);font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.btn{padding:12px 20px;border-radius:99px;font-weight:600;font-size:14.5px;border:1.5px solid var(--ink);transition:transform .2s var(--ease),opacity .2s}
+.btn:active{transform:scale(.97)}.btn:disabled{opacity:.35;pointer-events:none}
+.btn.pri{background:var(--ink);color:var(--bg)}
+.btn.txt{border-color:transparent;color:var(--mut);padding-inline:10px}
+.btn[hidden]{display:none}
+/* model manager */
+#dlbox{margin-bottom:16px}
+.big{font:700 56px/1 var(--sans);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.big small{font-size:24px;margin-left:2px}
+.bar{height:4px;background:var(--line);border-radius:4px;overflow:hidden;margin:12px 0 8px}
+.bar i{display:block;height:100%;width:0;background:var(--ink);transition:width .2s linear}
+/* script */
+textarea{width:100%;min-height:210px;resize:vertical;border-radius:16px;padding:16px;color:var(--ink);font:16px/1.65 var(--sans);background:var(--paper);border:1px solid var(--line);outline:none;transition:border-color .2s}
+textarea:focus,textarea:focus-visible{border-color:var(--ink);outline:none}
+textarea::placeholder{color:var(--mut)}
+.meta{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:13px;color:var(--mut);gap:12px;flex-wrap:wrap}
+.meta span+span{margin-left:12px}
+.sw{display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none;color:var(--ink)}
+.sw input{position:absolute;opacity:0;pointer-events:none}
+.sw s{width:40px;height:24px;border-radius:99px;border:1.5px solid var(--ink);position:relative;transition:background .25s}
+.sw s::after{content:"";position:absolute;top:3px;left:3px;width:15px;height:15px;border-radius:50%;background:var(--ink);transition:transform .25s var(--ease),background .25s}
+.sw input:checked+s{background:var(--ink)}
+.sw input:checked+s::after{transform:translateX(16px);background:var(--bg)}
+.sw input:focus-visible+s{outline:2px solid var(--ink);outline-offset:3px}
+/* voices */
+.vrow{display:flex;align-items:center;justify-content:space-between;width:100%;padding:15px 2px;border-top:1px solid var(--line);text-align:left}
+.vrow:first-child{border-top:0}
+.vrow b{font-weight:500;font-size:17px;display:block}
+.vrow small{color:var(--mut);font-size:13px}
+.vrow u{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--ink);position:relative;flex:none}
+.vrow.on b{font-weight:700}
+.vrow.on u::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--ink)}
+/* sliders */
+.sl{margin-bottom:8px}.sl:last-child{margin:0}
+.sl .r{display:flex;justify-content:space-between;font-size:14px}
+.sl .r b{font-weight:600;font-variant-numeric:tabular-nums}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:32px;background:transparent;margin:0;outline:none}
+input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:3px;background:linear-gradient(90deg,var(--ink) var(--p,50%),var(--line) var(--p,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-9.5px;border-radius:50%;background:var(--ink);border:3px solid var(--bg);box-shadow:0 0 0 1px var(--ink)}
+input[type=range]::-moz-range-track{height:3px;border-radius:3px;background:var(--line)}
+input[type=range]::-moz-range-progress{height:3px;background:var(--ink)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--ink);border:3px solid var(--bg);box-shadow:0 0 0 1px var(--ink)}
+/* output */
+canvas{width:100%;height:92px;display:block}
+.player{display:flex;align-items:center;gap:14px;margin-top:14px}
+.pp{flex:none;width:52px;height:52px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;transition:transform .2s var(--ease)}
+.pp:active{transform:scale(.93)}.pp:disabled{opacity:.3}
+.pp svg{width:20px;height:20px;fill:currentColor}
+.seekw{flex:1;min-width:0}
+.time{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
+.save{margin-top:16px;display:inline-flex;text-decoration:none;align-items:center;color:var(--ink)}
+.save[aria-disabled=true]{opacity:.35;pointer-events:none}
+/* dock: the one bold element */
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--bg);border-top:1px solid var(--line);padding:12px 20px calc(12px + env(safe-area-inset-bottom))}
+.dock>div{max-width:560px;margin:0 auto;display:flex;gap:10px}
+.go{position:relative;flex:1;height:58px;border-radius:99px;background:var(--ink);color:var(--bg);overflow:hidden;display:flex;align-items:center;justify-content:center;padding:0 26px;font-weight:650;font-size:16px;letter-spacing:-.01em;font-variant-numeric:tabular-nums;transition:transform .2s var(--ease)}
+.go:active{transform:scale(.985)}
+.go i{position:absolute;inset:0 auto 0 0;width:0;background:rgba(255,255,255,.24);transition:width .5s linear}
+.go span{position:relative}
+.go.gen{justify-content:space-between}
+.go.wait i{width:38%;animation:slide 1.3s ease-in-out infinite}
+@keyframes slide{0%{transform:translateX(-100%)}100%{transform:translateX(265%)}}
+.stop{height:58px;padding:0 20px;border-radius:99px;border:1.5px solid var(--ink);font-weight:600}
+.stop[hidden]{display:none}
+/* toasts */
+#toasts{position:fixed;top:max(12px,env(safe-area-inset-top));left:12px;right:12px;z-index:50;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+.toast{pointer-events:auto;width:100%;max-width:440px;display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:18px;background:var(--ink);color:var(--bg);opacity:0;transform:translateY(-14px);transition:opacity .3s,transform .4s var(--ease)}
+.toast.in{opacity:1;transform:none}
+.toast i{flex:none;width:20px;height:20px;border-radius:50%;background:var(--bg);color:#000;display:grid;place-items:center;font:700 12px/1 var(--sans);font-style:normal;margin-top:1px}
+.toast.ok i::before{content:"\2713"}.toast.err i::before{content:"!"}.toast.info i::before{content:"i"}
+.toast b{display:block;font-weight:650;font-size:14.5px}
+.toast span{display:block;font-size:13.5px;opacity:.72;margin-top:1px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="orbs"><div class="orb a"></div><div class="orb b"></div><div class="orb c"></div></div>
-
-<div class="wrap">
-  <header class="rise">
-    <span class="eyebrow"><i></i>On-device · Private</span>
-    <h1>Voiceover <em>Studio</em></h1>
-    <div class="tag">Script likho, deep male voice suno. Koi API nahi, sab kuch tumhare phone par.</div>
+<div id="toasts" aria-live="polite"></div>
+<main class="wrap">
+  <header>
+    <h1>Voiceover Studio</h1>
+    <p id="eng"><i></i><span id="engt">Checking engine</span></p>
   </header>
 
-  <!-- Voice Engine -->
-  <section class="glass rise" style="--d:.08s">
-    <div class="ttl"><h2>Voice Engine</h2><span class="pill" id="pill"><i></i><span id="pillt">Checking…</span></span></div>
-    <div class="stats">
-      <div class="stat"><small>Model</small><b id="stModel">~92 MB</b></div>
-      <div class="stat"><small>Voices</small><b id="stVoices">0 / 4</b></div>
-      <div class="stat"><small>Storage</small><b id="stStore">–</b></div>
+  <section class="sec" id="models">
+    <h2>Voice model <span id="mSize"></span></h2>
+    <p class="note" id="mNote">Install a voice model to begin. Download it once, or import one you saved earlier.</p>
+    <div id="dlbox" hidden>
+      <div class="big"><span id="pc">0</span><small>%</small></div>
+      <div class="bar"><i id="bar"></i></div>
+      <p class="note" id="dlt"></p>
     </div>
-    <div class="chips">
-      <span class="chip" id="cApp">App offline</span>
-      <span class="chip" id="cEng">Engine</span>
-      <span class="chip" id="cVox">Voices</span>
+    <div class="row">
+      <button class="btn pri" id="dl">Download model</button>
+      <button class="btn" id="imp">Import from phone</button>
+      <button class="btn" id="exp" hidden>Export to phone</button>
+      <button class="btn txt" id="del" hidden>Delete</button>
     </div>
-    <div class="prog" id="prog"><i id="progi"></i></div>
-    <div class="ptxt" id="ptxt"></div>
-    <div class="btns">
-      <button class="btn pri" id="dlBtn">Download Engine</button>
-      <button class="btn sec" id="delBtn">Delete</button>
+    <input type="file" id="file" multiple hidden>
+  </section>
+
+  <section class="sec">
+    <h2>Script <span>English or Hinglish</span></h2>
+    <textarea id="text" placeholder="Write or paste your script here."></textarea>
+    <div class="meta">
+      <div><span id="cnt">0 words</span><span id="est"></span></div>
+      <label class="sw"><input type="checkbox" id="hing" checked><s></s>Hinglish pronunciation</label>
     </div>
   </section>
 
-  <!-- Script -->
-  <section class="glass rise" style="--d:.16s">
-    <div class="ttl"><h2>Script</h2><span class="cap">English · Hinglish</span></div>
-    <textarea id="text" placeholder="Yahan apna script likho…&#10;e.g. Bhai, aaj hum ek zabardast cheez seekhne wale hain."></textarea>
-    <div class="tools">
-      <label class="sw"><input type="checkbox" id="hing" checked><s></s>Hinglish fix</label>
-      <span class="cnt" id="cnt">0 chars</span>
-    </div>
+  <section class="sec">
+    <h2>Voice</h2>
+    <div id="voices"></div>
   </section>
 
-  <!-- Voice -->
-  <section class="glass rise" style="--d:.24s">
-    <div class="ttl"><h2>Voice</h2><span class="cap">Male</span></div>
-    <div class="voices" id="voices"></div>
-  </section>
-
-  <!-- Tuning -->
-  <section class="glass rise" style="--d:.32s">
-    <div class="ttl"><h2>Tuning</h2></div>
+  <section class="sec">
+    <h2>Tuning</h2>
     <div class="sl"><div class="r"><span>Speed</span><b id="spv"></b></div><input type="range" id="speed" min="0.7" max="1.3" step="0.01" value="0.98"></div>
     <div class="sl"><div class="r"><span>Deepness</span><b id="dpv"></b></div><input type="range" id="deep" min="0.82" max="1" step="0.01" value="0.93"></div>
-    <div class="sl"><div class="r"><span>Bass &amp; warmth</span><b id="bsv"></b></div><input type="range" id="bass" min="0" max="9" step="1" value="5"></div>
+    <div class="sl"><div class="r"><span>Bass and warmth</span><b id="bsv"></b></div><input type="range" id="bass" min="0" max="9" step="1" value="5"></div>
   </section>
 
-  <div class="rise" style="--d:.4s"><button class="btn pri gen" id="go">Generate Voice</button></div>
-  <div id="status"></div>
-
-  <!-- Output -->
-  <section class="glass rise" id="outCard" style="--d:.48s">
-    <div class="ttl"><h2>Output</h2><span class="cap" id="outCap">Waiting for script</span></div>
+  <section class="sec">
+    <h2>Output <span id="outCap">No voiceover yet</span></h2>
     <canvas id="viz"></canvas>
     <div class="player">
       <button class="pp" id="pp" aria-label="Play" disabled></button>
       <div class="seekw">
-        <input type="range" id="seek" min="0" max="1000" value="0" step="1" disabled>
+        <input type="range" id="seek" min="0" max="1000" value="0" step="1" disabled aria-label="Seek">
         <div class="time"><span id="tcur">0:00</span><span id="tdur">0:00</span></div>
       </div>
-      <a class="dl" id="dl" aria-label="Download WAV" download="voiceover.wav" style="opacity:.35;pointer-events:none">
-        <svg viewBox="0 0 24 24"><path d="M12 4v11"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg>
-      </a>
     </div>
+    <a class="btn save" id="dl2" aria-disabled="true" download="voiceover.wav">Save audio</a>
     <audio id="player" preload="auto"></audio>
   </section>
+</main>
 
-  <div class="foot rise" style="--d:.56s">Pehli baar download ke baad sab offline chalta hai.</div>
-</div>
+<div class="dock"><div>
+  <button class="go" id="go"><i id="fill"></i><span id="gl">Generate voice</span><span id="gr"></span></button>
+  <button class="stop" id="stop" hidden>Cancel</button>
+</div></div>
 
 <script type="module">
-import { KokoroTTS } from "https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm";
+import { vget, vput, vdel, vlist } from "./vault.js";
 
 const $ = (id) => document.getElementById(id);
-const MODEL_ID = "onnx-community/Kokoro-82M-v1.0-ONNX";
-const VOICES = [
-  { id: "am_michael", name: "Michael", desc: "Warm · Deep" },
-  { id: "am_fenrir",  name: "Fenrir",  desc: "Bold · Strong" },
-  { id: "bm_george",  name: "George",  desc: "British · Rich" },
-  { id: "am_onyx",    name: "Onyx",    desc: "Dark · Heavy" },
-];
-const MB = (b) => (b / 1048576).toFixed(b > 1e8 ? 0 : 1);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const MB = (b) => (b / 1048576).toFixed(b >= 1e7 ? 0 : 1);
 const fmtT = (s) => isFinite(s) ? Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0") : "0:00";
 const store = {
   get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
   set: (k, v) => { try { localStorage.setItem(k, v); } catch {} },
 };
 
-/* ---------- Service worker (offline app) ---------- */
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("./sw.js").then(() => setTimeout(refreshStatus, 1500)).catch(() => {});
+/* ---------- Toasts ---------- */
+function toast(kind, title, msg = "", ms = 5200) {
+  const el = document.createElement("div");
+  el.className = "toast " + kind; el.setAttribute("role", kind === "err" ? "alert" : "status");
+  el.innerHTML = "<i></i><div><b></b><span></span></div>";
+  el.querySelector("b").textContent = title; el.querySelector("span").textContent = msg;
+  const box = $("toasts"); box.prepend(el); while (box.children.length > 3) box.lastChild.remove();
+  requestAnimationFrame(() => el.classList.add("in"));
+  const close = () => { el.classList.remove("in"); setTimeout(() => el.remove(), 400); };
+  el.onclick = close; if (ms) setTimeout(close, ms);
 }
 
-/* ---------- Voice cards ---------- */
-let voice = store.get("voice", VOICES[0].id);
-if (!VOICES.some(v => v.id === voice)) voice = VOICES[0].id;
-const vbox = $("voices");
-VOICES.forEach((v, i) => {
-  const b = document.createElement("button");
-  b.className = "voice" + (v.id === voice ? " on" : "");
-  b.innerHTML = `<span class="n">0${i + 1}</span><span class="eq"><i></i><i></i><i></i></span><b>${v.name}</b><small>${v.desc}</small>`;
-  b.onclick = () => {
-    voice = v.id; store.set("voice", voice);
-    [...vbox.children].forEach(c => c.classList.remove("on")); b.classList.add("on");
-  };
-  vbox.appendChild(b);
-});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
 
-/* ---------- Sliders ---------- */
+/* ---------- Voices ---------- */
+const META = { am_michael: "Warm and deep", am_fenrir: "Bold and strong", bm_george: "British and rich", am_onyx: "Dark and heavy" };
+const BASE_VOICES = ["am_michael", "am_fenrir", "bm_george", "am_onyx"];
+let voice = store.get("voice", BASE_VOICES[0]), vsig = null;
+function drawVoices(ids) {
+  const sig = ids.join(); if (sig === vsig) return; vsig = sig;
+  if (!ids.includes(voice)) voice = ids[0] || BASE_VOICES[0];
+  const box = $("voices"); box.innerHTML = "";
+  for (const id of ids) {
+    const b = document.createElement("button"); b.className = "vrow" + (id === voice ? " on" : "");
+    const nm = id.slice(3); b.innerHTML = `<span><b>${nm[0].toUpperCase() + nm.slice(1)}</b><small>${META[id] || "Imported voice"}</small></span><u></u>`;
+    b.onclick = () => { voice = id; store.set("voice", id); [...box.children].forEach((c) => c.classList.remove("on")); b.classList.add("on"); };
+    box.appendChild(b);
+  }
+  if (!ids.length) box.innerHTML = '<p class="note">Voices appear here once a model is installed.</p>';
+}
+
+/* ---------- Sliders and script ---------- */
 function bindRange(id, out, fmt) {
-  const el = $(id), saved = store.get("r_" + id, null);
-  if (saved !== null) el.value = saved;
-  const f = () => {
-    const p = (el.value - el.min) / (el.max - el.min) * 100;
-    el.style.setProperty("--p", p + "%");
-    if (out) $(out).textContent = fmt(el.value);
-    if (out) store.set("r_" + id, el.value);
-  };
-  el.addEventListener("input", f); f();
+  const el = $(id), saved = store.get("r_" + id, null); if (saved !== null) el.value = saved;
+  const f = () => { el.style.setProperty("--p", (el.value - el.min) / (el.max - el.min) * 100 + "%"); if (out) { $(out).textContent = fmt(el.value); store.set("r_" + id, el.value); } };
+  el.addEventListener("input", () => { f(); upCnt(); }); f();
 }
-bindRange("speed", "spv", v => (+v).toFixed(2) + "×");
-bindRange("deep", "dpv", v => (+v).toFixed(2));
-bindRange("bass", "bsv", v => v + " dB");
-
-/* ---------- Script box ---------- */
-$("text").value = store.get("script", "");
-const upCnt = () => { $("cnt").textContent = $("text").value.length + " chars"; store.set("script", $("text").value); };
-$("text").addEventListener("input", upCnt); upCnt();
-$("hing").checked = store.get("hing", "1") === "1";
-$("hing").onchange = () => store.set("hing", $("hing").checked ? "1" : "0");
+bindRange("speed", "spv", (v) => (+v).toFixed(2) + "×");
+bindRange("deep", "dpv", (v) => (+v).toFixed(2));
+bindRange("bass", "bsv", (v) => v + " dB");
+function upCnt() {
+  const t = $("text").value, w = (t.trim().match(/\S+/g) || []).length;
+  $("cnt").textContent = w.toLocaleString("en-US") + (w === 1 ? " word" : " words");
+  $("est").textContent = w ? "About " + fmtT(w / (2.6 * +$("speed").value)) : "";
+  store.set("script", t);
+}
+$("text").value = store.get("script", ""); $("text").addEventListener("input", upCnt);
+$("hing").checked = store.get("hing", "1") === "1"; $("hing").onchange = () => store.set("hing", $("hing").checked ? "1" : "0");
 
 /* ---------- Hinglish respelling ---------- */
 const HING = {
@@ -320,114 +243,169 @@ const HING = {
 };
 const hinglish = (t) => t.replace(/[A-Za-z]+/g, w => HING[w.toLowerCase()] ?? w);
 
-/* ---------- Engine manager ---------- */
-let tts = null, loading = null, busyDL = false;
+/* ---------- Model vault ---------- */
+const BASE = "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main/";
+const CORE = ["config.json", "tokenizer.json", "tokenizer_config.json"];
+const DT = { "model.onnx": "fp32", "model_fp16.onnx": "fp16", "model_quantized.onnx": "q8", "model_int8.onnx": "int8", "model_uint8.onnx": "uint8", "model_q4.onnx": "q4", "model_q4f16.onnx": "q4f16", "model_bnb4.onnx": "bnb4" };
+const REV = Object.fromEntries(Object.entries(DT).map(([k, v]) => [v, k]));
+let dling = false, ready = false;
 
-async function allCacheEntries() {
-  const out = [];
+async function refresh() {
+  const L = await vlist(), has = (n) => L.some((x) => x.k === n);
+  const onnx = L.filter((x) => x.k.startsWith("onnx/")), ids = L.filter((x) => x.k.startsWith("voices/")).map((x) => x.k.slice(7, -4)).sort();
+  let dt = store.get("dtype", "q8");
+  if (!has("onnx/" + REV[dt]) && onnx[0]) { dt = DT[onnx[0].k.slice(5)] || dt; store.set("dtype", dt); }
+  ready = onnx.length > 0 && CORE.every(has) && ids.length > 0;
+  const size = L.reduce((n, x) => n + x.size, 0);
+  document.body.classList.toggle("nomodel", !ready);
+  $("eng").className = ready ? "ok" : ""; $("engt").textContent = dling ? "Installing model" : ready ? "Engine ready, works offline" : "No voice model installed";
+  $("mSize").textContent = size ? MB(size) + " MB on this phone" : "";
+  $("mNote").textContent = ready ? `${ids.length} ${ids.length === 1 ? "voice" : "voices"} installed. Export a copy to keep it safe, or import another model any time.` : "Install a voice model to begin. Download it once, or import one you saved earlier.";
+  $("dl").hidden = ready; $("exp").hidden = !ready; $("del").hidden = !size; $("dl").disabled = $("imp").disabled = $("exp").disabled = dling;
+  drawVoices(ids.filter((i) => /^[ab][mf]_\w+$/.test(i)));
+  return { ready };
+}
+
+// One-time move of a model downloaded by the previous version into the vault.
+async function migrate() {
   try {
+    if ((await vlist()).some((x) => x.k.startsWith("onnx/"))) return;
     for (const n of await caches.keys()) {
+      if (!/transformers|kokoro/i.test(n)) continue;
       const c = await caches.open(n);
-      for (const r of await c.keys()) out.push({ cache: n, url: r.url });
+      for (const r of await c.keys()) {
+        const m = /Kokoro/i.test(r.url) && r.url.match(/\/resolve\/[^/]+\/(.+?)(\?.*)?$/);
+        if (m) { const res = await c.match(r); if (res) await vput(decodeURIComponent(m[1]), await res.blob()); }
+      }
+      await caches.delete(n);
     }
   } catch {}
-  return out;
-}
-async function refreshStatus() {
-  const entries = await allCacheEntries();
-  const k = entries.filter(e => e.url.includes("Kokoro-82M"));
-  const modelOK = k.some(e => /\.onnx(\?|$)/.test(e.url));
-  const vc = VOICES.filter(v => k.some(e => e.url.includes(`/voices/${v.id}.bin`))).length;
-  const appOK = entries.some(e => e.cache.startsWith("vo-app"));
-  $("stVoices").textContent = `${vc} / ${VOICES.length}`;
-  $("cApp").classList.toggle("on", appOK);
-  $("cEng").classList.toggle("on", modelOK);
-  $("cVox").classList.toggle("on", vc === VOICES.length);
-  try {
-    const est = await navigator.storage.estimate();
-    $("stStore").textContent = est.usage ? MB(est.usage) + " MB" : "0 MB";
-  } catch { $("stStore").textContent = "–"; }
-
-  if (!busyDL) {
-    const full = modelOK && vc === VOICES.length;
-    setPill(full ? "ready" : "", full ? "Ready · Offline" : modelOK ? "Voices pending" : "Not downloaded");
-    $("dlBtn").disabled = full;
-    $("dlBtn").textContent = full ? "Downloaded ✓" : modelOK ? "Download Voices" : "Download Engine";
-    $("delBtn").disabled = !modelOK && vc === 0;
-  }
-  return { modelOK, vc };
-}
-function setPill(cls, text) { $("pill").className = "pill " + cls; $("pillt").textContent = text; }
-
-const files = {}; let maxPct = 0;
-function onProgress(p) {
-  if (!p.file) return;
-  const f = files[p.file] || (files[p.file] = { loaded: 0, total: 0 });
-  if (p.total) f.total = p.total;
-  if (p.status === "done") f.loaded = f.total;
-  else if (typeof p.loaded === "number") f.loaded = p.loaded;
-  let L = 0, T = 0; for (const x of Object.values(files)) { L += x.loaded; T += x.total; }
-  if (!T) return;
-  maxPct = Math.max(maxPct, L / T * 100);
-  $("progi").style.width = maxPct + "%";
-  $("ptxt").textContent = maxPct >= 99.5 ? "Engine start ho raha hai…" : `Downloading ${MB(L)} / ${MB(T)} MB · ${Math.round(maxPct)}%`;
 }
 
-function ensureEngine() {
-  if (tts) return Promise.resolve(tts);
-  if (loading) return loading;
-  loading = (async () => {
-    busyDL = true; maxPct = 0; for (const k in files) delete files[k];
-    $("prog").classList.add("show"); $("progi").style.width = "0%";
-    setPill("busy", "Downloading"); $("dlBtn").disabled = true; $("delBtn").disabled = true;
-    try { navigator.storage?.persist?.(); } catch {}
+const prog = {};
+function showPct(label) {
+  let g = 0, t = 0; for (const k in prog) { g += prog[k].got; t += prog[k].total; }
+  const p = t ? Math.min(100, g / t * 100) : 0;
+  $("pc").textContent = Math.floor(p); $("bar").style.width = p + "%";
+  $("dlt").textContent = label || `${MB(g)} of ${MB(t)} MB`;
+  $("engt").textContent = `Installing model, ${Math.floor(p)}%`;
+}
+async function grab(path) {
+  const st = prog[path], parts = [];
+  for (let a = 0; ; a++) {
     try {
-      tts = await KokoroTTS.from_pretrained(MODEL_ID, { dtype: "q8", device: "wasm", progress_callback: onProgress });
-    } catch (e) { tts = null; throw e; }
-    finally {
-      loading = null; busyDL = false; $("prog").classList.remove("show"); $("ptxt").textContent = "";
-      await refreshStatus();
-    }
-    return tts;
-  })();
-  return loading;
+      let r;
+      try { r = await fetch(BASE + path, st.got ? { headers: { Range: `bytes=${st.got}-` } } : {}); }
+      catch (e) { if (st.got) { parts.length = 0; st.got = 0; } throw e; }
+      if (st.got && r.status !== 206) { parts.length = 0; st.got = 0; }
+      if (!r.ok) throw new Error("Server returned " + r.status);
+      const len = +r.headers.get("content-length"); if (len) st.total = st.got + len;
+      const rd = r.body.getReader();
+      for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); st.got += value.length; showPct(); }
+      break;
+    } catch (e) { if (a >= 5) throw e; await sleep(1200 * (a + 1)); }
+  }
+  await vput(path, new Blob(parts)); st.got = st.total; showPct();
 }
 
-$("dlBtn").onclick = async () => {
+$("dl").onclick = async () => {
+  if (dling) return; dling = true; navigator.storage?.persist?.();
+  for (const k in prog) delete prog[k];
+  const jobs = [["config.json", 2e3], ["tokenizer.json", 3e3], ["tokenizer_config.json", 1e3], ...BASE_VOICES.map((v) => [`voices/${v}.bin`, 522e3]), ["onnx/model_quantized.onnx", 92.4e6]];
+  for (const [p, n] of jobs) prog[p] = { got: 0, total: n };
+  $("dlbox").hidden = false; $("dl").disabled = $("imp").disabled = true; showPct("Starting download");
   try {
-    await ensureEngine();
-    busyDL = true; setPill("busy", "Voices"); $("dlBtn").disabled = true; $("delBtn").disabled = true;
-    $("prog").classList.add("show"); $("progi").style.width = "0%";
-    for (let i = 0; i < VOICES.length; i++) {
-      $("ptxt").textContent = `Voice ${i + 1}/${VOICES.length}: ${VOICES[i].name}…`;
-      $("progi").style.width = (i / VOICES.length * 100) + "%";
-      try { await tts.generate("Ready.", { voice: VOICES[i].id }); } catch (e) { console.warn(e); }
-      await refreshStatus();
-    }
-    $("progi").style.width = "100%";
-  } catch (e) {
-    console.error(e); $("ptxt").textContent = "Download fail: " + (e.message || e) + " (internet check karo)";
-  } finally {
-    busyDL = false; setTimeout(() => { $("prog").classList.remove("show"); }, 600);
-    await refreshStatus();
+    for (const [p] of jobs) { if (await vget(p)) prog[p].got = prog[p].total; else await grab(p); }
+    store.set("dtype", "q8"); showPct("Verifying model"); $("pc").textContent = "100";
+    await refresh();
+    try { await ensureEngine(); toast("ok", "Model installed", "Everything is saved on this phone and works offline."); }
+    catch (e) { toast("err", "Model could not start", friendly(e)); }
+  } catch (e) { toast("err", "Download interrupted", "Check your connection and try again. Files already saved are kept."); console.error(e); }
+  finally { dling = false; $("dlbox").hidden = true; await refresh(); }
+};
+
+/* ---------- Import and export ---------- */
+const MAGIC = "VSM1", enc = new TextEncoder(), dec = new TextDecoder();
+async function exportPack() {
+  const L = await vlist(); if (!L.length) return;
+  toast("info", "Preparing export", "Packing your model into one file.", 2500);
+  const blobs = await Promise.all(L.map((x) => vget(x.k)));
+  const head = enc.encode(JSON.stringify({ v: 1, app: "voiceover-studio", dtype: store.get("dtype", "q8"), files: L.map((x) => ({ p: x.k, s: x.size })) }));
+  const len = new Uint8Array(4); new DataView(len.buffer).setUint32(0, head.length, true);
+  const file = new File([enc.encode(MAGIC), len, head, ...blobs], "voiceover-model.vsm", { type: "application/octet-stream" });
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent);
+  if (ios && navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); toast("ok", "Model exported", "Saved to the location you chose."); } catch {}
+    return;
   }
-};
-
-$("delBtn").onclick = async () => {
-  if (!confirm("Engine aur voices delete kar dun? Dobara download karna padega.")) return;
+  const url = URL.createObjectURL(file), a = document.createElement("a"); a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  toast("ok", "Model exported", "Saved as voiceover-model.vsm in your Downloads folder. Keep it safe, then use Import to restore it.", 7000);
+}
+async function unpack(f) {
+  const h = new DataView(await f.slice(0, 8).arrayBuffer());
+  if (dec.decode(await f.slice(0, 4).arrayBuffer()) !== MAGIC) throw new Error(`${f.name} is not a Voiceover Studio model file.`);
+  const hl = h.getUint32(4, true), meta = JSON.parse(dec.decode(await f.slice(8, 8 + hl).arrayBuffer()));
+  let off = 8 + hl;
+  for (const x of meta.files) { await vput(x.p, f.slice(off, off + x.s)); off += x.s; }
+  if (meta.dtype) store.set("dtype", meta.dtype);
+}
+$("imp").onclick = () => $("file").click();
+$("file").onchange = async () => {
+  const list = [...$("file").files]; $("file").value = ""; if (!list.length || dling) return;
+  dling = true; $("dlbox").hidden = false; $("dl").disabled = $("imp").disabled = true; let ok = 0;
   try {
-    tts = null;
-    for (const n of await caches.keys()) {
-      const c = await caches.open(n);
-      for (const r of await c.keys()) if (r.url.includes("Kokoro-82M")) await c.delete(r);
+    for (let i = 0; i < list.length; i++) {
+      const f = list[i], n = f.name.toLowerCase().replace(/ \(\d+\)(?=\.)/, "");
+      $("pc").textContent = Math.floor(i / list.length * 100); $("bar").style.width = i / list.length * 100 + "%"; $("dlt").textContent = `Importing ${i + 1} of ${list.length}, ${f.name}`;
+      try {
+        if (n.endsWith(".vsm")) await unpack(f);
+        else if (n.endsWith(".onnx")) { if (!DT[n]) throw new Error(`${f.name} is not a supported Kokoro model. Use model.onnx, model_fp16.onnx or model_quantized.onnx.`); await vput("onnx/" + n, f); store.set("dtype", DT[n]); }
+        else if (/^[ab][mf]_\w+\.bin$/.test(n)) await vput("voices/" + n, f);
+        else if (CORE.includes(n)) await vput(n, f);
+        else throw new Error(`${f.name} is not a model, voice or config file.`);
+        ok++;
+      } catch (e) { toast("err", "Import failed", e.message || String(e), 7000); }
     }
-    $("ptxt").textContent = "Deleted. Space free ho gaya.";
-  } catch (e) { $("ptxt").textContent = "Delete error: " + (e.message || e); }
-  await refreshStatus();
+  } finally { dling = false; $("dlbox").hidden = true; killWorker(); await refresh(); }
+  if (ok) toast("ok", ok === 1 ? "Import complete" : `${ok} files imported`, ready ? "Your model is ready to use." : "Add the remaining model files to finish setup.");
 };
-refreshStatus();
+$("exp").onclick = () => exportPack().catch((e) => toast("err", "Export failed", e.message || "Free up some storage and try again."));
+let delArm = 0;
+$("del").onclick = async () => {
+  if (!delArm) { $("del").textContent = "Tap again to confirm"; delArm = setTimeout(() => { delArm = 0; $("del").textContent = "Delete"; }, 3200); return; }
+  clearTimeout(delArm); delArm = 0; $("del").textContent = "Delete"; killWorker();
+  for (const x of await vlist()) await vdel(x.k);
+  await refresh(); toast("ok", "Model deleted", "Storage has been freed.");
+};
 
-/* ---------- Audio processing ---------- */
+/* ---------- Engine worker ---------- */
+let worker = null, loadedDt = null, job = null, abort = null;
+function spawn() {
+  worker = new Worker("./worker.js", { type: "module" });
+  worker.onmessage = (e) => job?.(e.data);
+  worker.onerror = (e) => { job?.({ t: "error", msg: e.message || "The engine stopped unexpectedly." }); killWorker(); };
+}
+function killWorker() { const a = abort; worker?.terminate(); worker = null; loadedDt = null; a?.(); }
+const ask = (msg, on) => new Promise((ok, no) => {
+  const end = (f, v) => { job = null; abort = null; f(v); };
+  abort = () => end(no, new Error("cancelled"));
+  job = (d) => d.t === "error" ? end(no, new Error(d.msg)) : on(d) && end(ok, d);
+  worker.postMessage(msg);
+});
+async function ensureEngine() {
+  const dt = store.get("dtype", "q8"); if (worker && loadedDt === dt) return;
+  killWorker(); spawn();
+  await ask({ t: "load", dtype: dt }, (d) => d.t === "ready"); loadedDt = dt;
+}
+function friendly(e) {
+  const m = String(e?.message || e);
+  if (/memory|alloc/i.test(m)) return "The device ran out of memory. Close other apps or use a shorter script.";
+  if (/404|not found|locate|load model|protobuf/i.test(m)) return "Model files are missing or damaged. Delete the model, then download or import it again.";
+  if (/fetch|network|import/i.test(m)) return "The engine needs one online start to cache its libraries. Connect to the internet and try again.";
+  return m;
+}
+
 async function polish(f32, sr, rate, bassDb) {
   const len = Math.ceil(f32.length / rate);
   const ctx = new OfflineAudioContext(1, len, sr);
@@ -453,103 +431,107 @@ function toWav(f32, sr) {
   return new Blob([buf], { type: "audio/wav" });
 }
 function splitText(t) {
-  const parts = t.replace(/\s+/g, " ").match(/[^.!?।\n]+[.!?।]?/g) || [t];
-  const out = []; let cur = "";
-  for (const p of parts) {
-    if ((cur + p).length > 220) { if (cur) out.push(cur.trim()); cur = p; } else cur += " " + p;
+  const pieces = [];
+  for (const s of t.replace(/\s+/g, " ").match(/[^.!?।]+[.!?।]*/g) || []) {
+    let cur = "";
+    for (const w of s.trim().split(" ")) { if (cur && (cur + " " + w).length > 190) { pieces.push(cur); cur = w; } else cur += (cur ? " " : "") + w; }
+    if (cur) pieces.push(cur);
   }
-  if (cur.trim()) out.push(cur.trim());
-  return out;
+  const out = []; let cur = "";
+  for (const p of pieces) { if (cur && (cur + " " + p).length > 190) { out.push(cur); cur = p; } else cur += (cur ? " " : "") + p; }
+  if (cur) out.push(cur);
+  return out.filter((c) => /[\p{L}\p{N}]/u.test(c));
 }
 
 /* ---------- Generate ---------- */
-let generating = false;
-const setStatus = (t) => { $("status").textContent = t; };
+let busy = false, cancelled = false;
+function setDock(mode, pct, eta, label) {
+  const go = $("go"); go.className = "go" + (mode === "idle" ? "" : mode === "gen" ? " gen" : " wait");
+  $("fill").style.width = mode === "gen" ? pct + "%" : "";
+  $("gl").textContent = mode === "idle" ? "Generate voice" : mode === "gen" ? `Generating ${pct}%` : label || "Starting engine";
+  $("gr").textContent = mode === "gen" && eta ? `${eta} left` : ""; $("stop").hidden = mode === "idle"; go.disabled = mode !== "idle";
+}
+$("stop").onclick = () => { cancelled = true; killWorker(); toast("info", "Generation cancelled", "Your script is saved."); };
 $("go").onclick = async () => {
+  if (busy) return;
   let text = $("text").value.trim();
-  if (!text) { setStatus("Pehle script likho 🙂"); return; }
-  if (generating) return;
-  generating = true; $("go").disabled = true; $("go").classList.add("busy");
-  $("outCap").textContent = "Generating…";
+  if (!text) return toast("info", "Script is empty", "Write or paste your script, then generate.");
+  await refresh(); if (!ready) return toast("info", "Voice model required", "Download or import a model in the Voice model section.");
+  busy = true; cancelled = false; kick(); setDock("wait"); window.scrollTo({ top: 0, behavior: "smooth" });
+  let wl = null; try { wl = await navigator.wakeLock?.request("screen"); } catch {}
   try {
-    if (!tts) setStatus("Engine load ho raha hai…");
     await ensureEngine();
     if ($("hing").checked) text = hinglish(text);
     const rate = +$("deep").value, speed = +$("speed").value, bass = +$("bass").value;
-    const chunks = splitText(text), pcm = []; let sr = 24000;
-    for (let i = 0; i < chunks.length; i++) {
-      setStatus(`Generating ${i + 1} / ${chunks.length}…`);
-      const a = await tts.generate(chunks[i], { voice, speed: speed / rate });
-      sr = a.sampling_rate; pcm.push(a.audio, new Float32Array(Math.floor(sr * 0.12)));
-    }
-    const total = pcm.reduce((n, c) => n + c.length, 0), all = new Float32Array(total);
-    let o = 0; for (const c of pcm) { all.set(c, o); o += c.length; }
-    setStatus("Deep + premium polish…");
-    const fin = await polish(all, sr, rate, bass);
-    const url = URL.createObjectURL(toWav(fin, sr));
+    const chunks = splitText(text), total = chunks.reduce((n, c) => n + c.length, 0), t0 = Date.now(), pcm = []; let done = 0, sr = 24000;
+    setDock("gen", 0);
+    await ask({ t: "gen", chunks, voice, speed: speed / rate }, (d) => {
+      if (d.t === "chunk") {
+        sr = d.sr; pcm.push(d.audio, new Float32Array(Math.floor(sr * 0.12))); done += chunks[d.i].length;
+        const p = done / total; setDock("gen", Math.min(99, Math.floor(p * 100)), p > 0.05 && p < 1 ? fmtT((Date.now() - t0) / 1000 / p * (1 - p)) : "");
+      }
+      return d.t === "done";
+    });
+    setDock("wait", 0, "", "Finishing audio");
+    const all = new Float32Array(pcm.reduce((n, c) => n + c.length, 0)); let o = 0; for (const c of pcm) { all.set(c, o); o += c.length; }
+    const fin = await polish(all, sr, rate, bass), url = URL.createObjectURL(toWav(fin, sr));
     if (au.dataset.url) URL.revokeObjectURL(au.dataset.url);
     au.dataset.url = url; au.src = url;
-    const name = VOICES.find(v => v.id === voice).name;
-    $("dl").href = url; $("dl").download = `voiceover-${name.toLowerCase()}.wav`;
-    $("dl").style.opacity = 1; $("dl").style.pointerEvents = "auto";
-    $("pp").disabled = false; $("seek").disabled = false;
-    $("outCap").textContent = `${name} · ${fmtT(fin.length / sr)}`;
-    setStatus("Ho gaya ✨");
-    au.play().catch(() => {});
+    const nm = voice.slice(3), name = nm[0].toUpperCase() + nm.slice(1);
+    $("dl2").href = url; $("dl2").download = `voiceover-${nm}.wav`; $("dl2").removeAttribute("aria-disabled");
+    $("pp").disabled = $("seek").disabled = false; $("outCap").textContent = `${name}, ${fmtT(fin.length / sr)}`;
+    toast("ok", "Voiceover ready", `${fmtT(fin.length / sr)} in the ${name} voice.`, 4200);
+    $("viz").scrollIntoView({ behavior: "smooth", block: "center" }); au.play().catch(() => {});
   } catch (e) {
-    console.error(e); setStatus("Error: " + (e.message || e)); $("outCap").textContent = "Error";
-  } finally { generating = false; $("go").disabled = false; $("go").classList.remove("busy"); }
+    if (!cancelled) { console.error(e); killWorker(); toast("err", "Generation failed", friendly(e), 8000); }
+  } finally { try { wl?.release(); } catch {} busy = false; setDock("idle"); }
 };
 
-/* ---------- Player + visualizer ---------- */
+/* ---------- Player and visualizer ---------- */
 const au = $("player"), ICON_PLAY = '<svg viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>',
   ICON_PAUSE = '<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1.3"/><rect x="14" y="5" width="4" height="14" rx="1.3"/></svg>';
-$("pp").innerHTML = ICON_PLAY;
-$("pp").onclick = () => au.paused ? au.play() : au.pause();
+$("pp").innerHTML = ICON_PLAY; $("pp").onclick = () => au.paused ? au.play() : au.pause();
 let actx, analyser, fdata;
 function setupAnalyser() {
   if (actx) { actx.resume?.(); return; }
   try {
-    actx = new (window.AudioContext || window.webkitAudioContext)();
-    const s = actx.createMediaElementSource(au);
+    actx = new (window.AudioContext || window.webkitAudioContext)(); const s = actx.createMediaElementSource(au);
     analyser = actx.createAnalyser(); analyser.fftSize = 128; analyser.smoothingTimeConstant = 0.82;
-    s.connect(analyser); analyser.connect(actx.destination);
-    fdata = new Uint8Array(analyser.frequencyBinCount);
-  } catch (e) { actx = null; analyser = null; }
+    s.connect(analyser); analyser.connect(actx.destination); fdata = new Uint8Array(analyser.frequencyBinCount);
+  } catch { actx = analyser = null; }
 }
-au.onplay = () => { setupAnalyser(); $("pp").innerHTML = ICON_PAUSE; $("outCard").classList.add("live"); };
-au.onpause = () => { $("pp").innerHTML = ICON_PLAY; $("outCard").classList.remove("live"); };
+au.onplay = () => { setupAnalyser(); $("pp").innerHTML = ICON_PAUSE; kick(); };
+au.onpause = () => { $("pp").innerHTML = ICON_PLAY; };
 au.onended = au.onpause;
 au.ontimeupdate = () => {
   if (au.duration) $("seek").value = au.currentTime / au.duration * 1000;
-  $("seek").style.setProperty("--p", (au.currentTime / (au.duration || 1) * 100) + "%");
-  $("tcur").textContent = fmtT(au.currentTime);
+  $("seek").style.setProperty("--p", au.currentTime / (au.duration || 1) * 100 + "%"); $("tcur").textContent = fmtT(au.currentTime);
 };
 au.onloadedmetadata = () => { $("tdur").textContent = fmtT(au.duration); };
 $("seek").oninput = () => { if (au.duration) au.currentTime = $("seek").value / 1000 * au.duration; };
 $("seek").style.setProperty("--p", "0%");
 
-const cv = $("viz"), cx = cv.getContext("2d");
-function fit() { const r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1; cv.width = r.width * d; cv.height = r.height * d; cx.setTransform(d, 0, 0, d, 0, 0); }
-fit(); addEventListener("resize", fit);
+const cv = $("viz"), cx = cv.getContext("2d"); let raf = 0;
+function fit() { const r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1; cv.width = r.width * d; cv.height = r.height * d; cx.setTransform(d, 0, 0, d, 0, 0); kick(); }
+function kick() { if (!raf) raf = requestAnimationFrame(frame); }
 function frame(t) {
-  const w = cv.clientWidth, h = cv.clientHeight, n = 44, gap = 4, bw = (w - gap * (n - 1)) / n;
-  cx.clearRect(0, 0, w, h);
-  const playing = analyser && !au.paused;
-  if (playing) analyser.getByteFrequencyData(fdata);
-  const grad = cx.createLinearGradient(0, 0, 0, h);
-  grad.addColorStop(0, "rgba(243,239,230,.95)"); grad.addColorStop(1, "rgba(243,239,230,.35)");
-  cx.fillStyle = grad;
+  raf = 0;
+  const w = cv.clientWidth, h = cv.clientHeight, n = 44, gap = 4, bw = (w - gap * (n - 1)) / n, playing = analyser && !au.paused;
+  cx.clearRect(0, 0, w, h); if (playing) analyser.getByteFrequencyData(fdata);
+  cx.fillStyle = "#000";
   for (let i = 0; i < n; i++) {
     let v;
     if (playing) { const k = Math.floor(Math.abs(i - n / 2) / (n / 2) * fdata.length * 0.72); v = Math.pow(fdata[k] / 255, 1.15); }
-    else v = 0.07 + 0.05 * Math.sin(t / 700 + i * 0.45) + (generating ? 0.22 * Math.abs(Math.sin(t / 260 + i * 0.55)) : 0);
+    else v = 0.06 + (busy ? 0.18 * Math.abs(Math.sin(t / 300 + i * 0.5)) : 0);
     const bh = Math.max(3, v * h * 0.92), x = i * (bw + gap), y = (h - bh) / 2;
     cx.beginPath(); cx.roundRect ? cx.roundRect(x, y, bw, bh, bw / 2) : cx.rect(x, y, bw, bh); cx.fill();
   }
-  requestAnimationFrame(frame);
+  if (playing || busy) raf = requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);
+addEventListener("resize", fit); fit();
+
+upCnt(); setDock("idle");
+migrate().then(refresh).catch(refresh);
 </script>
 </body>
 </html>
