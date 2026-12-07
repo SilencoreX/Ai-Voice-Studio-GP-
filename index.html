@@ -34,7 +34,6 @@ h1{font:700 clamp(32px,9.5vw,44px)/1 var(--sans);letter-spacing:-.04em;margin:0 
 .btn.txt{border-color:transparent;color:var(--mut);padding-inline:10px}
 .btn[hidden]{display:none}
 /* model manager */
-#dlbox{margin-bottom:16px}
 .big{font:700 56px/1 var(--sans);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
 .big small{font-size:24px;margin-left:2px}
 .bar{height:4px;background:var(--line);border-radius:4px;overflow:hidden;margin:12px 0 8px}
@@ -52,14 +51,21 @@ textarea::placeholder{color:var(--mut)}
 .sw input:checked+s{background:var(--ink)}
 .sw input:checked+s::after{transform:translateX(16px);background:var(--bg)}
 .sw input:focus-visible+s{outline:2px solid var(--ink);outline-offset:3px}
-/* voices */
-.vrow{display:flex;align-items:center;justify-content:space-between;width:100%;padding:15px 2px;border-top:1px solid var(--line);text-align:left}
+/* voices and models */
+.vrow{display:flex;align-items:center;gap:10px;padding:13px 0;border-top:1px solid var(--line)}
 .vrow:first-child{border-top:0}
-.vrow b{font-weight:500;font-size:17px;display:block}
-.vrow small{color:var(--mut);font-size:13px}
-.vrow u{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--ink);position:relative;flex:none}
-.vrow.on b{font-weight:700}
+.vsel{flex:1;min-width:0;text-align:left;display:block;padding:2px 0}
+.vsel b{font-weight:500;font-size:17px;display:block}
+.vsel small{color:var(--mut);font-size:13px}
+.acts{display:flex;align-items:center;gap:10px;flex:none}
+.acts u{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--ink);position:relative}
+.vrow.on .vsel b{font-weight:700}
 .vrow.on u::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--ink)}
+.mini{padding:8px 14px;border-radius:99px;border:1.5px solid var(--ink);font-size:13px;font-weight:600;min-width:76px;font-variant-numeric:tabular-nums}
+.mini:disabled{opacity:.35}
+.tag{font-size:13px;font-weight:700;min-width:76px;text-align:center}
+#mlist{margin-bottom:6px}
+#dlbox{margin:14px 0}
 /* sliders */
 .sl{margin-bottom:8px}.sl:last-child{margin:0}
 .sl .r{display:flex;justify-content:space-between;font-size:14px}
@@ -86,7 +92,9 @@ canvas{width:100%;height:92px;display:block}
 .go{position:relative;flex:1;height:58px;border-radius:99px;background:var(--ink);color:var(--bg);overflow:hidden;display:flex;align-items:center;justify-content:center;padding:0 26px;font-weight:650;font-size:16px;letter-spacing:-.01em;font-variant-numeric:tabular-nums;transition:transform .2s var(--ease)}
 .go:active{transform:scale(.985)}
 .go i{position:absolute;inset:0 auto 0 0;width:0;background:rgba(255,255,255,.24);transition:width .5s linear}
-.go span{position:relative}
+.go span{position:relative;white-space:nowrap}
+.go.gen{font-size:15px;padding:0 18px;gap:10px}
+#gr{font-size:13px;font-weight:500;opacity:.8}
 .go.gen{justify-content:space-between}
 .go.wait i{width:38%;animation:slide 1.3s ease-in-out infinite}
 @keyframes slide{0%{transform:translateX(-100%)}100%{transform:translateX(265%)}}
@@ -113,17 +121,17 @@ canvas{width:100%;height:92px;display:block}
 
   <section class="sec" id="models">
     <h2>Voice model <span id="mSize"></span></h2>
-    <p class="note" id="mNote">Install a voice model to begin. Download it once, or import one you saved earlier.</p>
+    <p class="note" id="mNote"></p>
+    <div id="mlist"></div>
     <div id="dlbox" hidden>
       <div class="big"><span id="pc">0</span><small>%</small></div>
       <div class="bar"><i id="bar"></i></div>
       <p class="note" id="dlt"></p>
     </div>
     <div class="row">
-      <button class="btn pri" id="dl">Download model</button>
       <button class="btn" id="imp">Import from phone</button>
       <button class="btn" id="exp" hidden>Export to phone</button>
-      <button class="btn txt" id="del" hidden>Delete</button>
+      <button class="btn txt" id="del" hidden>Delete all</button>
     </div>
     <input type="file" id="file" multiple hidden>
   </section>
@@ -138,8 +146,9 @@ canvas{width:100%;height:92px;display:block}
   </section>
 
   <section class="sec">
-    <h2>Voice</h2>
+    <h2>Voice <span>Tap Preview to listen</span></h2>
     <div id="voices"></div>
+    <button class="btn txt" id="vall" hidden>Download all voices</button>
   </section>
 
   <section class="sec">
@@ -174,7 +183,7 @@ import { vget, vput, vdel, vlist } from "./vault.js";
 
 const $ = (id) => document.getElementById(id);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const MB = (b) => (b / 1048576).toFixed(b >= 1e7 ? 0 : 1);
+const MB = (b) => (b / 1e6).toFixed(b >= 1e7 ? 0 : 1);
 const fmtT = (s) => isFinite(s) ? Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0") : "0:00";
 const store = {
   get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -196,21 +205,32 @@ function toast(kind, title, msg = "", ms = 5200) {
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
 
 /* ---------- Voices ---------- */
-const META = { am_michael: "Warm and deep", am_fenrir: "Bold and strong", bm_george: "British and rich", am_onyx: "Dark and heavy" };
-const BASE_VOICES = ["am_michael", "am_fenrir", "bm_george", "am_onyx"];
-let voice = store.get("voice", BASE_VOICES[0]), vsig = null;
-function drawVoices(ids) {
-  const sig = ids.join(); if (sig === vsig) return; vsig = sig;
-  if (!ids.includes(voice)) voice = ids[0] || BASE_VOICES[0];
+const VC = ["am_michael", "am_fenrir", "am_onyx", "bm_george", "am_adam", "am_echo", "am_eric", "am_liam", "am_puck", "am_santa", "bm_daniel", "bm_fable", "bm_lewis"];
+const META = { am_michael: "Warm and deep", am_fenrir: "Bold and strong", am_onyx: "Dark and heavy", bm_george: "British and rich" };
+const KIND = { am: "American male", bm: "British male", af: "American female", bf: "British female" };
+const vname = (id) => id[3].toUpperCase() + id.slice(4);
+const mini = (txt, fn) => { const b = document.createElement("button"); b.className = "mini"; b.textContent = txt; b.onclick = fn; b.disabled = dling; return b; };
+let voice = store.get("voice", VC[0]), have = new Set(), vq = new Set(); const pvState = {}, pvCache = {};
+function drawVoices() {
+  const ids = [...VC, ...[...have].filter((i) => !VC.includes(i) && /^[ab][mf]_\w+$/.test(i))];
+  if (have.size && !have.has(voice)) voice = ids.find((i) => have.has(i));
   const box = $("voices"); box.innerHTML = "";
   for (const id of ids) {
-    const b = document.createElement("button"); b.className = "vrow" + (id === voice ? " on" : "");
-    const nm = id.slice(3); b.innerHTML = `<span><b>${nm[0].toUpperCase() + nm.slice(1)}</b><small>${META[id] || "Imported voice"}</small></span><u></u>`;
-    b.onclick = () => { voice = id; store.set("voice", id); [...box.children].forEach((c) => c.classList.remove("on")); b.classList.add("on"); };
-    box.appendChild(b);
+    const on = have.has(id), r = document.createElement("div"); r.className = "vrow" + (on && id === voice ? " on" : "");
+    r.innerHTML = `<button class="vsel"><b>${vname(id)}</b><small>${META[id] || KIND[id.slice(0, 2)] || "Imported voice"}</small></button><div class="acts"></div>`;
+    const a = r.querySelector(".acts");
+    if (on) {
+      a.append(mini(pvState[id] || "Preview", () => preview(id)), document.createElement("u"));
+      r.querySelector(".vsel").onclick = () => { voice = id; store.set("voice", id); drawVoices(); };
+    } else {
+      const g = mini(vq.has(id) ? "0%" : "Download", () => getVoices([id])); if (vq.has(id)) g.dataset.busy = 1; g.disabled = dling; a.append(g);
+      r.querySelector(".vsel").onclick = () => getVoices([id]);
+    }
+    box.appendChild(r);
   }
-  if (!ids.length) box.innerHTML = '<p class="note">Voices appear here once a model is installed.</p>';
+  $("vall").hidden = dling || VC.every((i) => have.has(i));
 }
+$("vall").onclick = () => getVoices(VC.filter((i) => !have.has(i)));
 
 /* ---------- Sliders and script ---------- */
 function bindRange(id, out, fmt) {
@@ -248,25 +268,44 @@ const BASE = "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve
 const CORE = ["config.json", "tokenizer.json", "tokenizer_config.json"];
 const DT = { "model.onnx": "fp32", "model_fp16.onnx": "fp16", "model_quantized.onnx": "q8", "model_int8.onnx": "int8", "model_uint8.onnx": "uint8", "model_q4.onnx": "q4", "model_q4f16.onnx": "q4f16", "model_bnb4.onnx": "bnb4" };
 const REV = Object.fromEntries(Object.entries(DT).map(([k, v]) => [v, k]));
+const MODELS = [
+  { dt: "q8", name: "Standard", note: "Fastest on phones", file: "onnx/model_quantized.onnx", size: 92.4e6 },
+  { dt: "fp32", name: "High quality", note: "Best sound, slower and larger", file: "onnx/model.onnx", size: 326e6 },
+];
 let dling = false, ready = false;
 
+function drawModels(L) {
+  const box = $("mlist"), act = store.get("dtype", "q8"); box.innerHTML = "";
+  const rows = MODELS.map((m) => ({ ...m, on: L.some((x) => x.k === m.file) }));
+  for (const x of L) if (x.k.startsWith("onnx/") && !MODELS.some((m) => m.file === x.k)) rows.push({ dt: DT[x.k.slice(5)], name: "Imported", note: x.k.slice(5), size: x.size, on: true });
+  for (const m of rows) {
+    const r = document.createElement("div"); r.className = "vrow" + (m.on && m.dt === act ? " on" : "");
+    r.innerHTML = `<span class="vsel"><b>${m.name}</b><small>${m.note}, ${MB(m.size)} MB</small></span><div class="acts"></div>`;
+    const a = r.querySelector(".acts");
+    if (m.on && m.dt === act) a.innerHTML = '<span class="tag">Active</span>';
+    else if (m.on) a.append(mini("Use", () => { store.set("dtype", m.dt); killWorker(); refresh(); toast("ok", `${m.name} model active`, "It will be used for your next voiceover."); }));
+    else a.append(mini("Download", () => installModel(m)));
+    box.appendChild(r);
+  }
+}
+
 async function refresh() {
-  const L = await vlist(), has = (n) => L.some((x) => x.k === n);
-  const onnx = L.filter((x) => x.k.startsWith("onnx/")), ids = L.filter((x) => x.k.startsWith("voices/")).map((x) => x.k.slice(7, -4)).sort();
+  const L = await vlist(), has = (n) => L.some((x) => x.k === n), onnx = L.filter((x) => x.k.startsWith("onnx/"));
+  have = new Set(L.filter((x) => x.k.startsWith("voices/")).map((x) => x.k.slice(7, -4)));
   let dt = store.get("dtype", "q8");
   if (!has("onnx/" + REV[dt]) && onnx[0]) { dt = DT[onnx[0].k.slice(5)] || dt; store.set("dtype", dt); }
-  ready = onnx.length > 0 && CORE.every(has) && ids.length > 0;
+  ready = has("onnx/" + REV[dt]) && CORE.every(has) && have.size > 0;
   const size = L.reduce((n, x) => n + x.size, 0);
   document.body.classList.toggle("nomodel", !ready);
-  $("eng").className = ready ? "ok" : ""; $("engt").textContent = dling ? "Installing model" : ready ? "Engine ready, works offline" : "No voice model installed";
+  $("eng").className = ready ? "ok" : ""; $("engt").textContent = dling ? "Installing" : ready ? "Engine ready, works offline" : "No voice model installed";
   $("mSize").textContent = size ? MB(size) + " MB on this phone" : "";
-  $("mNote").textContent = ready ? `${ids.length} ${ids.length === 1 ? "voice" : "voices"} installed. Export a copy to keep it safe, or import another model any time.` : "Install a voice model to begin. Download it once, or import one you saved earlier.";
-  $("dl").hidden = ready; $("exp").hidden = !ready; $("del").hidden = !size; $("dl").disabled = $("imp").disabled = $("exp").disabled = dling;
-  drawVoices(ids.filter((i) => /^[ab][mf]_\w+$/.test(i)));
+  $("mNote").textContent = ready ? "Models and voices are saved on this phone. Export a copy to keep it safe, or import another any time." : "Install a voice model to begin. Download one below, or import a model you saved earlier.";
+  $("exp").hidden = !ready; $("del").hidden = !size; $("imp").disabled = $("exp").disabled = dling;
+  drawModels(L); drawVoices();
   return { ready };
 }
 
-// One-time move of a model downloaded by the previous version into the vault.
+// One-time move of a model downloaded by the first version into the vault.
 async function migrate() {
   try {
     if ((await vlist()).some((x) => x.k.startsWith("onnx/"))) return;
@@ -287,8 +326,8 @@ function showPct(label) {
   let g = 0, t = 0; for (const k in prog) { g += prog[k].got; t += prog[k].total; }
   const p = t ? Math.min(100, g / t * 100) : 0;
   $("pc").textContent = Math.floor(p); $("bar").style.width = p + "%";
-  $("dlt").textContent = label || `${MB(g)} of ${MB(t)} MB`;
-  $("engt").textContent = `Installing model, ${Math.floor(p)}%`;
+  $("dlt").textContent = label || `${MB(g)} of ${MB(t)} MB`; $("engt").textContent = `Installing, ${Math.floor(p)}%`;
+  document.querySelectorAll(".mini[data-busy]").forEach((b) => { b.textContent = Math.floor(p) + "%"; });
 }
 async function grab(path) {
   const st = prog[path], parts = [];
@@ -307,22 +346,28 @@ async function grab(path) {
   }
   await vput(path, new Blob(parts)); st.got = st.total; showPct();
 }
-
-$("dl").onclick = async () => {
-  if (dling) return; dling = true; navigator.storage?.persist?.();
-  for (const k in prog) delete prog[k];
-  const jobs = [["config.json", 2e3], ["tokenizer.json", 3e3], ["tokenizer_config.json", 1e3], ...BASE_VOICES.map((v) => [`voices/${v}.bin`, 522e3]), ["onnx/model_quantized.onnx", 92.4e6]];
-  for (const [p, n] of jobs) prog[p] = { got: 0, total: n };
-  $("dlbox").hidden = false; $("dl").disabled = $("imp").disabled = true; showPct("Starting download");
-  try {
-    for (const [p] of jobs) { if (await vget(p)) prog[p].got = prog[p].total; else await grab(p); }
-    store.set("dtype", "q8"); showPct("Verifying model"); $("pc").textContent = "100";
-    await refresh();
-    try { await ensureEngine(); toast("ok", "Model installed", "Everything is saved on this phone and works offline."); }
-    catch (e) { toast("err", "Model could not start", friendly(e)); }
-  } catch (e) { toast("err", "Download interrupted", "Check your connection and try again. Files already saved are kept."); console.error(e); }
-  finally { dling = false; $("dlbox").hidden = true; await refresh(); }
-};
+async function install(jobs, showBox) {
+  if (dling) return false; dling = true; navigator.storage?.persist?.();
+  for (const k in prog) delete prog[k]; for (const [p, n] of jobs) prog[p] = { got: 0, total: n };
+  $("dlbox").hidden = !showBox; refresh(); showPct("Starting download");
+  try { for (const [p] of jobs) { if (await vget(p)) prog[p].got = prog[p].total; else await grab(p); } return true; }
+  catch (e) { console.error(e); toast("err", "Download interrupted", "Check your connection and try again. Files already saved are kept."); return false; }
+  finally { dling = false; $("dlbox").hidden = true; }
+}
+async function installModel(m) {
+  const jobs = [["config.json", 2e3], ["tokenizer.json", 3e3], ["tokenizer_config.json", 1e3], ...VC.slice(0, 4).map((v) => [`voices/${v}.bin`, 522e3]), [m.file, m.size]];
+  const ok = await install(jobs, true); if (!ok) return refresh();
+  store.set("dtype", m.dt); killWorker(); await refresh();
+  setDock("wait", 0, "", "Verifying model");
+  try { await ensureEngine(); toast("ok", `${m.name} model installed`, "Saved on this phone. It works offline from now on."); }
+  catch (e) { toast("err", "Model could not start", friendly(e), 8000); }
+  setDock("idle");
+}
+async function getVoices(ids) {
+  if (!ids.length || dling) return; vq = new Set(ids); drawVoices();
+  const ok = await install(ids.map((i) => [`voices/${i}.bin`, 522e3]), false); vq = new Set(); await refresh();
+  if (ok) toast("ok", ids.length === 1 ? `${vname(ids[0])} installed` : "Voices installed", "Tap Preview to hear them.");
+}
 
 /* ---------- Import and export ---------- */
 const MAGIC = "VSM1", enc = new TextEncoder(), dec = new TextDecoder();
@@ -353,7 +398,7 @@ async function unpack(f) {
 $("imp").onclick = () => $("file").click();
 $("file").onchange = async () => {
   const list = [...$("file").files]; $("file").value = ""; if (!list.length || dling) return;
-  dling = true; $("dlbox").hidden = false; $("dl").disabled = $("imp").disabled = true; let ok = 0;
+  dling = true; $("dlbox").hidden = false; refresh(); let ok = 0;
   try {
     for (let i = 0; i < list.length; i++) {
       const f = list[i], n = f.name.toLowerCase().replace(/ \(\d+\)(?=\.)/, "");
@@ -373,8 +418,8 @@ $("file").onchange = async () => {
 $("exp").onclick = () => exportPack().catch((e) => toast("err", "Export failed", e.message || "Free up some storage and try again."));
 let delArm = 0;
 $("del").onclick = async () => {
-  if (!delArm) { $("del").textContent = "Tap again to confirm"; delArm = setTimeout(() => { delArm = 0; $("del").textContent = "Delete"; }, 3200); return; }
-  clearTimeout(delArm); delArm = 0; $("del").textContent = "Delete"; killWorker();
+  if (!delArm) { $("del").textContent = "Tap again to confirm"; delArm = setTimeout(() => { delArm = 0; $("del").textContent = "Delete all"; }, 3200); return; }
+  clearTimeout(delArm); delArm = 0; $("del").textContent = "Delete all"; killWorker();
   for (const x of await vlist()) await vdel(x.k);
   await refresh(); toast("ok", "Model deleted", "Storage has been freed.");
 };
@@ -430,62 +475,104 @@ function toWav(f32, sr) {
   for (let i = 0; i < f32.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, f32[i] * g)) * 32767, true);
   return new Blob([buf], { type: "audio/wav" });
 }
-function splitText(t) {
+function splitText(t, max = 120) {
   const pieces = [];
   for (const s of t.replace(/\s+/g, " ").match(/[^.!?।]+[.!?।]*/g) || []) {
     let cur = "";
-    for (const w of s.trim().split(" ")) { if (cur && (cur + " " + w).length > 190) { pieces.push(cur); cur = w; } else cur += (cur ? " " : "") + w; }
+    for (const w of s.trim().split(" ")) { if (cur && (cur + " " + w).length > max) { pieces.push(cur); cur = w; } else cur += (cur ? " " : "") + w; }
     if (cur) pieces.push(cur);
   }
   const out = []; let cur = "";
-  for (const p of pieces) { if (cur && (cur + " " + p).length > 190) { out.push(cur); cur = p; } else cur += (cur ? " " : "") + p; }
+  for (const p of pieces) { if (cur && (cur + " " + p).length > max) { out.push(cur); cur = p; } else cur += (cur ? " " : "") + p; }
   if (cur) out.push(cur);
+  // A short first passage means real progress shows up within seconds.
+  if (out[0] && out[0].length > 70) {
+    const w = out[0].split(" "); let a = "";
+    while (w.length > 1 && (a + " " + w[0]).length <= 60) a += (a ? " " : "") + w.shift();
+    if (a) out.splice(0, 1, a, w.join(" "));
+  }
   return out.filter((c) => /[\p{L}\p{N}]/u.test(c));
 }
 
-/* ---------- Generate ---------- */
-let busy = false, cancelled = false;
+/* ---------- Synthesis ---------- */
+let busy = false, cancelled = false, stalled = false, gs = null, tick = 0, pvAudio = null;
 function setDock(mode, pct, eta, label) {
   const go = $("go"); go.className = "go" + (mode === "idle" ? "" : mode === "gen" ? " gen" : " wait");
   $("fill").style.width = mode === "gen" ? pct + "%" : "";
   $("gl").textContent = mode === "idle" ? "Generate voice" : mode === "gen" ? `Generating ${pct}%` : label || "Starting engine";
-  $("gr").textContent = mode === "gen" && eta ? `${eta} left` : ""; $("stop").hidden = mode === "idle"; go.disabled = mode !== "idle";
+  if (mode === "idle") $("gr").textContent = ""; $("stop").hidden = mode === "idle"; go.disabled = mode !== "idle";
 }
-$("stop").onclick = () => { cancelled = true; killWorker(); toast("info", "Generation cancelled", "Your script is saved."); };
+function paint() {
+  if (!gs) return; const el = fmtT((Date.now() - gs.t0) / 1000);
+  $("gr").textContent = gs.n ? `${Math.min(gs.cur + 1, gs.n)}/${gs.n}, ${gs.eta ? gs.eta + " left" : el}` : el;
+}
+function begin(label) {
+  busy = true; cancelled = stalled = false; kick(); setDock("wait", 0, "", label);
+  gs = { n: 0, cur: 0, eta: "", t0: Date.now(), c0: Date.now() }; clearInterval(tick);
+  tick = setInterval(() => { if ((Date.now() - gs.c0) / 1000 > (gs.cur ? 150 : 300)) { stalled = true; killWorker(); return; } paint(); }, 1000); paint();
+}
+function end() { clearInterval(tick); gs = null; busy = false; setDock("idle"); }
+function fail(e) {
+  if (cancelled) return; console.error(e); const s = stalled; killWorker();
+  toast("err", s ? "Engine stopped responding" : "Generation failed", s ? "This passage took too long on your device. Close other apps or try a shorter script." : friendly(e), 8000);
+}
+$("stop").onclick = () => { cancelled = true; killWorker(); toast("info", "Cancelled", "Your script is saved."); };
+
+async function render(text, vid, onProg) {
+  await ensureEngine();
+  const rate = +$("deep").value, speed = +$("speed").value, bass = +$("bass").value;
+  const chunks = splitText(text), total = chunks.reduce((n, c) => n + c.length, 0), t0 = Date.now(), pcm = []; let done = 0, sr = 24000;
+  onProg?.(0, 0, chunks.length, "");
+  await ask({ t: "gen", chunks, voice: vid, speed: speed / rate }, (d) => {
+    if (d.t === "chunk") {
+      sr = d.sr; pcm.push(d.audio, new Float32Array(Math.floor(sr * 0.12))); done += chunks[d.i].length;
+      const p = done / total; onProg?.(p, d.i + 1, chunks.length, p > 0.05 && p < 1 ? fmtT((Date.now() - t0) / 1000 / p * (1 - p)) : "");
+    }
+    return d.t === "done";
+  });
+  const all = new Float32Array(pcm.reduce((n, c) => n + c.length, 0)); let o = 0; for (const c of pcm) { all.set(c, o); o += c.length; }
+  return { fin: await polish(all, sr, rate, bass), sr };
+}
+
 $("go").onclick = async () => {
   if (busy) return;
   let text = $("text").value.trim();
   if (!text) return toast("info", "Script is empty", "Write or paste your script, then generate.");
   await refresh(); if (!ready) return toast("info", "Voice model required", "Download or import a model in the Voice model section.");
-  busy = true; cancelled = false; kick(); setDock("wait"); window.scrollTo({ top: 0, behavior: "smooth" });
+  if (!have.has(voice)) return toast("info", "Voice not installed", "Download this voice from the Voice section first.");
+  begin("Starting engine"); window.scrollTo({ top: 0, behavior: "smooth" });
   let wl = null; try { wl = await navigator.wakeLock?.request("screen"); } catch {}
   try {
-    await ensureEngine();
     if ($("hing").checked) text = hinglish(text);
-    const rate = +$("deep").value, speed = +$("speed").value, bass = +$("bass").value;
-    const chunks = splitText(text), total = chunks.reduce((n, c) => n + c.length, 0), t0 = Date.now(), pcm = []; let done = 0, sr = 24000;
-    setDock("gen", 0);
-    await ask({ t: "gen", chunks, voice, speed: speed / rate }, (d) => {
-      if (d.t === "chunk") {
-        sr = d.sr; pcm.push(d.audio, new Float32Array(Math.floor(sr * 0.12))); done += chunks[d.i].length;
-        const p = done / total; setDock("gen", Math.min(99, Math.floor(p * 100)), p > 0.05 && p < 1 ? fmtT((Date.now() - t0) / 1000 / p * (1 - p)) : "");
-      }
-      return d.t === "done";
-    });
-    setDock("wait", 0, "", "Finishing audio");
-    const all = new Float32Array(pcm.reduce((n, c) => n + c.length, 0)); let o = 0; for (const c of pcm) { all.set(c, o); o += c.length; }
-    const fin = await polish(all, sr, rate, bass), url = URL.createObjectURL(toWav(fin, sr));
+    const { fin, sr } = await render(text, voice, (p, i, n, eta) => { gs.n = n; gs.cur = i; gs.eta = eta; gs.c0 = Date.now(); setDock("gen", Math.min(99, Math.floor(p * 100))); paint(); });
+    const url = URL.createObjectURL(toWav(fin, sr));
     if (au.dataset.url) URL.revokeObjectURL(au.dataset.url);
-    au.dataset.url = url; au.src = url;
-    const nm = voice.slice(3), name = nm[0].toUpperCase() + nm.slice(1);
-    $("dl2").href = url; $("dl2").download = `voiceover-${nm}.wav`; $("dl2").removeAttribute("aria-disabled");
+    au.dataset.url = url; au.src = url; const name = vname(voice);
+    $("dl2").href = url; $("dl2").download = `voiceover-${name.toLowerCase()}.wav`; $("dl2").removeAttribute("aria-disabled");
     $("pp").disabled = $("seek").disabled = false; $("outCap").textContent = `${name}, ${fmtT(fin.length / sr)}`;
     toast("ok", "Voiceover ready", `${fmtT(fin.length / sr)} in the ${name} voice.`, 4200);
-    $("viz").scrollIntoView({ behavior: "smooth", block: "center" }); au.play().catch(() => {});
-  } catch (e) {
-    if (!cancelled) { console.error(e); killWorker(); toast("err", "Generation failed", friendly(e), 8000); }
-  } finally { try { wl?.release(); } catch {} busy = false; setDock("idle"); }
+    $("viz").scrollIntoView({ behavior: "smooth", block: "center" }); pvAudio?.pause(); au.play().catch(() => {});
+  } catch (e) { fail(e); }
+  finally { try { wl?.release(); } catch {} end(); }
 };
+
+async function preview(id) {
+  if (pvState[id] === "Stop") { pvAudio?.pause(); return; }
+  if (busy) return toast("info", "Engine is busy", "Wait for the current task to finish.");
+  await refresh(); if (!ready) return toast("info", "Voice model required", "Download or import a model first.");
+  au.pause(); pvAudio?.pause();
+  const key = [id, $("deep").value, $("speed").value, $("bass").value].join("|");
+  if (!pvCache[key]) {
+    begin("Preparing preview"); pvState[id] = "Loading"; drawVoices();
+    try {
+      const { fin, sr } = await render("Hello. This is how this voice sounds with your current settings.", id);
+      pvCache[key] = URL.createObjectURL(toWav(fin, sr));
+    } catch (e) { fail(e); }
+    pvState[id] = ""; end(); drawVoices(); if (!pvCache[key]) return;
+  }
+  const a = pvAudio = new Audio(pvCache[key]); pvState[id] = "Stop"; drawVoices();
+  a.onended = a.onpause = () => { pvState[id] = ""; drawVoices(); }; a.play().catch(() => {});
+}
 
 /* ---------- Player and visualizer ---------- */
 const au = $("player"), ICON_PLAY = '<svg viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>',

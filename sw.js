@@ -1,5 +1,5 @@
 // Offline support: app shell + CDN libraries. Voice models live in the on-device vault (IndexedDB).
-const APP = "vo-app-v2", LIB = "vo-lib-v1";
+const APP = "vo-app-v3", LIB = "vo-lib-v1";
 const SHELL = ["./", "./index.html", "./worker.js", "./vault.js", "./manifest.webmanifest", "./icon.svg"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(APP).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => {
