@@ -17,10 +17,11 @@ body{margin:0;color:var(--ink);font:15px/1.5 var(--sans);padding:max(20px,env(sa
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 :focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .wrap{max-width:560px;margin:0 auto;display:flex;flex-direction:column}
+#models{order:9}
 body.nomodel #models{order:-1;border-top:0}
 header{padding:10px 0 24px;order:-2}
 h1{font:700 clamp(32px,9.5vw,44px)/1 var(--sans);letter-spacing:-.04em;margin:0 0 10px}
-#eng{margin:0;color:var(--mut);font-size:14px;display:flex;align-items:center;gap:8px}
+#eng{color:var(--mut);font-size:14px;display:flex;align-items:center;gap:8px;padding:4px 0}
 #eng i{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--ink)}
 #eng.ok i{background:var(--ink)}
 .sec{padding:24px 0;border-top:1px solid var(--line)}
@@ -50,6 +51,11 @@ textarea::placeholder{color:var(--mut)}
 .sw s::after{content:"";position:absolute;top:3px;left:3px;width:15px;height:15px;border-radius:50%;background:var(--ink);transition:transform .25s var(--ease),background .25s}
 .sw input:checked+s{background:var(--ink)}
 .sw input:checked+s::after{transform:translateX(16px);background:var(--bg)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.chip{padding:8px 15px;border-radius:99px;border:1.5px solid var(--ink);font-size:13.5px;font-weight:600;transition:background .2s,color .2s}
+.chip.on{background:var(--ink);color:var(--bg)}
+.lnk{font-size:13px;font-weight:500;color:var(--mut);padding:2px 0;text-decoration:underline;text-underline-offset:3px}
+.tb{margin-top:20px;align-items:flex-start}.tb small{display:block;color:var(--mut);font-size:13px;margin-top:1px}
 .sw input:focus-visible+s{outline:2px solid var(--ink);outline-offset:3px}
 /* voices and models */
 .vrow{display:flex;align-items:center;gap:10px;padding:13px 0;border-top:1px solid var(--line)}
@@ -88,18 +94,25 @@ canvas{width:100%;height:92px;display:block}
 .save[aria-disabled=true]{opacity:.35;pointer-events:none}
 /* dock: the one bold element */
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--bg);border-top:1px solid var(--line);padding:12px 20px calc(12px + env(safe-area-inset-bottom))}
-.dock>div{max-width:560px;margin:0 auto;display:flex;gap:10px}
-.go{position:relative;flex:1;height:58px;border-radius:99px;background:var(--ink);color:var(--bg);overflow:hidden;display:flex;align-items:center;justify-content:center;padding:0 26px;font-weight:650;font-size:16px;letter-spacing:-.01em;font-variant-numeric:tabular-nums;transition:transform .2s var(--ease)}
+.dock>div{max-width:560px;margin:0 auto}
+.go{width:100%;height:58px;border-radius:99px;background:var(--ink);color:var(--bg);font-weight:650;font-size:16px;letter-spacing:-.01em;transition:transform .2s var(--ease)}
 .go:active{transform:scale(.985)}
-.go i{position:absolute;inset:0 auto 0 0;width:0;background:rgba(255,255,255,.24);transition:width .5s linear}
-.go span{position:relative;white-space:nowrap}
-.go.gen{font-size:15px;padding:0 18px;gap:10px}
-#gr{font-size:13px;font-weight:500;opacity:.8}
-.go.gen{justify-content:space-between}
-.go.wait i{width:38%;animation:slide 1.3s ease-in-out infinite}
-@keyframes slide{0%{transform:translateX(-100%)}100%{transform:translateX(265%)}}
-.stop{height:58px;padding:0 20px;border-radius:99px;border:1.5px solid var(--ink);font-weight:600}
-.stop[hidden]{display:none}
+.dock .run{display:none}
+.dock.run{background:transparent;border-top:0}
+.dock.run .go{display:none}
+.dock.run .run{display:block;background:var(--ink);color:var(--bg);border-radius:28px;padding:16px 20px 18px;animation:up .45s var(--ease)}
+@keyframes up{from{transform:translateY(28px);opacity:0}}
+.rt{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:600}
+#stop{border:1.5px solid rgba(243,243,240,.5);color:var(--bg);border-radius:99px;padding:7px 16px;font-weight:600;font-size:13.5px}
+.rp{display:flex;align-items:baseline;margin:8px 0 12px;font-variant-numeric:tabular-nums}
+.rp b{font:700 64px/1 var(--sans);letter-spacing:-.05em}
+.rp small{font-size:26px;font-weight:600;margin-left:3px;opacity:.7}
+.rb{height:3px;border-radius:3px;background:rgba(243,243,240,.22);overflow:hidden}
+.rb i{display:block;height:100%;width:0;background:var(--bg);transition:width .25s linear}
+.rb.wait i{width:35%;animation:slide 1.3s ease-in-out infinite}
+@keyframes slide{0%{transform:translateX(-100%)}100%{transform:translateX(290%)}}
+.rm{display:flex;justify-content:space-between;margin-top:10px;font-size:13px;opacity:.75;font-variant-numeric:tabular-nums}
+body.run{padding-bottom:calc(250px + env(safe-area-inset-bottom))}
 /* toasts */
 #toasts{position:fixed;top:max(12px,env(safe-area-inset-top));left:12px;right:12px;z-index:50;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
 .toast{pointer-events:auto;width:100%;max-width:440px;display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:18px;background:var(--ink);color:var(--bg);opacity:0;transform:translateY(-14px);transition:opacity .3s,transform .4s var(--ease)}
@@ -116,7 +129,7 @@ canvas{width:100%;height:92px;display:block}
 <main class="wrap">
   <header>
     <h1>Voiceover Studio</h1>
-    <p id="eng"><i></i><span id="engt">Checking engine</span></p>
+    <button id="eng"><i></i><span id="engt">Checking engine</span></button>
   </header>
 
   <section class="sec" id="models">
@@ -152,10 +165,12 @@ canvas{width:100%;height:92px;display:block}
   </section>
 
   <section class="sec">
-    <h2>Tuning</h2>
+    <h2>Tuning <button class="lnk" id="reset">Reset to default</button></h2>
+    <div class="chips" id="presets"></div>
     <div class="sl"><div class="r"><span>Speed</span><b id="spv"></b></div><input type="range" id="speed" min="0.7" max="1.3" step="0.01" value="0.98"></div>
     <div class="sl"><div class="r"><span>Deepness</span><b id="dpv"></b></div><input type="range" id="deep" min="0.82" max="1" step="0.01" value="0.93"></div>
     <div class="sl"><div class="r"><span>Bass and warmth</span><b id="bsv"></b></div><input type="range" id="bass" min="0" max="9" step="1" value="5"></div>
+    <label class="sw tb"><input type="checkbox" id="turbo"><s></s><span>Turbo mode<small>Uses more CPU cores for faster voices. The app restarts once.</small></span></label>
   </section>
 
   <section class="sec">
@@ -173,9 +188,14 @@ canvas{width:100%;height:92px;display:block}
   </section>
 </main>
 
-<div class="dock"><div>
-  <button class="go" id="go"><i id="fill"></i><span id="gl">Generate voice</span><span id="gr"></span></button>
-  <button class="stop" id="stop" hidden>Cancel</button>
+<div class="dock" id="dock"><div>
+  <button class="go" id="go">Generate voice</button>
+  <section class="run" aria-live="off">
+    <div class="rt"><span id="rl">Generating voiceover</span><button id="stop">Cancel</button></div>
+    <div class="rp"><b id="rn">0</b><small id="ru">%</small></div>
+    <div class="rb" id="rb"><i id="rf"></i></div>
+    <div class="rm"><span id="rpart"></span><span id="reta"></span></div>
+  </section>
 </div></div>
 
 <script type="module">
@@ -210,7 +230,8 @@ const META = { am_michael: "Warm and deep", am_fenrir: "Bold and strong", am_ony
 const KIND = { am: "American male", bm: "British male", af: "American female", bf: "British female" };
 const vname = (id) => id[3].toUpperCase() + id.slice(4);
 const mini = (txt, fn) => { const b = document.createElement("button"); b.className = "mini"; b.textContent = txt; b.onclick = fn; b.disabled = dling; return b; };
-let voice = store.get("voice", VC[0]), have = new Set(), vq = new Set(); const pvState = {}, pvCache = {};
+const pvState = {};
+let voice = store.get("voice", VC[0]), have = new Set(), vq = new Set(); const pvCache = {};
 function drawVoices() {
   const ids = [...VC, ...[...have].filter((i) => !VC.includes(i) && /^[ab][mf]_\w+$/.test(i))];
   if (have.size && !have.has(voice)) voice = ids.find((i) => have.has(i));
@@ -241,7 +262,13 @@ function bindRange(id, out, fmt) {
 bindRange("speed", "spv", (v) => (+v).toFixed(2) + "×");
 bindRange("deep", "dpv", (v) => (+v).toFixed(2));
 bindRange("bass", "bsv", (v) => v + " dB");
+const PRESETS = [["Natural", 1, 1, 0], ["Warm", 0.98, 0.93, 5], ["Narrator", 0.95, 0.9, 6], ["Deep", 0.9, 0.85, 8]];
+function setTune(s, d, b) { for (const [id, v] of [["speed", s], ["deep", d], ["bass", b]]) { $(id).value = v; $(id).dispatchEvent(new Event("input")); } }
+function markPreset() { document.querySelectorAll("#presets .chip").forEach((c, i) => { const q = PRESETS[i]; c.classList.toggle("on", +$("speed").value === q[1] && +$("deep").value === q[2] && +$("bass").value === q[3]); }); }
+PRESETS.forEach(([n, s, d, b]) => { const c = document.createElement("button"); c.className = "chip"; c.textContent = n; c.onclick = () => setTune(s, d, b); $("presets").appendChild(c); });
+$("reset").onclick = () => { setTune(0.98, 0.93, 5); toast("ok", "Voice settings reset", "Speed, deepness and bass are back to default."); };
 function upCnt() {
+  markPreset();
   const t = $("text").value, w = (t.trim().match(/\S+/g) || []).length;
   $("cnt").textContent = w.toLocaleString("en-US") + (w === 1 ? " word" : " words");
   $("est").textContent = w ? "About " + fmtT(w / (2.6 * +$("speed").value)) : "";
@@ -297,11 +324,11 @@ async function refresh() {
   ready = has("onnx/" + REV[dt]) && CORE.every(has) && have.size > 0;
   const size = L.reduce((n, x) => n + x.size, 0);
   document.body.classList.toggle("nomodel", !ready);
-  $("eng").className = ready ? "ok" : ""; $("engt").textContent = dling ? "Installing" : ready ? "Engine ready, works offline" : "No voice model installed";
+  setEng();
   $("mSize").textContent = size ? MB(size) + " MB on this phone" : "";
   $("mNote").textContent = ready ? "Models and voices are saved on this phone. Export a copy to keep it safe, or import another any time." : "Install a voice model to begin. Download one below, or import a model you saved earlier.";
   $("exp").hidden = !ready; $("del").hidden = !size; $("imp").disabled = $("exp").disabled = dling;
-  drawModels(L); drawVoices();
+  drawModels(L); drawVoices(); setTimeout(prewarm, 1200);
   return { ready };
 }
 
@@ -358,10 +385,9 @@ async function installModel(m) {
   const jobs = [["config.json", 2e3], ["tokenizer.json", 3e3], ["tokenizer_config.json", 1e3], ...VC.slice(0, 4).map((v) => [`voices/${v}.bin`, 522e3]), [m.file, m.size]];
   const ok = await install(jobs, true); if (!ok) return refresh();
   store.set("dtype", m.dt); killWorker(); await refresh();
-  setDock("wait", 0, "", "Verifying model");
-  try { await ensureEngine(); toast("ok", `${m.name} model installed`, "Saved on this phone. It works offline from now on."); }
-  catch (e) { toast("err", "Model could not start", friendly(e), 8000); }
-  setDock("idle");
+  begin("Verifying model");
+  try { await serial(ensureEngine); toast("ok", `${m.name} model installed`, "Saved on this phone. It works offline from now on."); }
+  catch (e) { if (!cancelled) failLoad(e); } finally { end(); }
 }
 async function getVoices(ids) {
   if (!ids.length || dling) return; vq = new Set(ids); drawVoices();
@@ -425,30 +451,48 @@ $("del").onclick = async () => {
 };
 
 /* ---------- Engine worker ---------- */
-let worker = null, loadedDt = null, job = null, abort = null;
+let worker = null, loadedDt = null, seq = 0, pend = null, warming = false, warmFail = false, chain = Promise.resolve();
 function spawn() {
   worker = new Worker("./worker.js", { type: "module" });
-  worker.onmessage = (e) => job?.(e.data);
-  worker.onerror = (e) => { job?.({ t: "error", msg: e.message || "The engine stopped unexpectedly." }); killWorker(); };
+  worker.onmessage = (e) => { const d = e.data; if (pend && d.id === pend.id) { const p = pend; pend = null; d.t === "error" ? p.no(new Error(d.msg)) : p.ok(d); } };
+  worker.onerror = (e) => { const p = pend; pend = null; killWorker(); p?.no(new Error(e.message || "The engine stopped unexpectedly.")); };
 }
-function killWorker() { const a = abort; worker?.terminate(); worker = null; loadedDt = null; a?.(); }
-const ask = (msg, on) => new Promise((ok, no) => {
-  const end = (f, v) => { job = null; abort = null; f(v); };
-  abort = () => end(no, new Error("cancelled"));
-  job = (d) => d.t === "error" ? end(no, new Error(d.msg)) : on(d) && end(ok, d);
-  worker.postMessage(msg);
-});
+function dropPending() { const p = pend; pend = null; p?.no(new Error("cancelled")); }
+function killWorker() { worker?.terminate(); worker = null; loadedDt = null; dropPending(); setEng(); }
+const ask = (msg) => new Promise((ok, no) => { if (!worker) return no(new Error("cancelled")); const id = ++seq; pend = { id, ok, no }; worker.postMessage({ ...msg, id }); });
+const serial = (fn) => { const p = chain.then(() => fn()); chain = p.catch(() => {}); return p; };
 async function ensureEngine() {
   const dt = store.get("dtype", "q8"); if (worker && loadedDt === dt) return;
-  killWorker(); spawn();
-  await ask({ t: "load", dtype: dt }, (d) => d.t === "ready"); loadedDt = dt;
+  if (worker) killWorker(); spawn();
+  await ask({ t: "load", dtype: dt }); loadedDt = dt; setEng();
 }
+// Loads the engine in the background so the first preview or voiceover starts instantly.
+async function prewarm() {
+  if (!ready || busy || dling || warming || warmFail || (worker && loadedDt === store.get("dtype", "q8"))) return;
+  warming = true; setEng();
+  try { await serial(ensureEngine); } catch (e) { if (!/cancelled/.test(e.message)) { warmFail = true; failLoad(e); } }
+  finally { warming = false; setEng(); }
+}
+function setEng() {
+  const up = ready && loadedDt && !warming;
+  $("eng").className = up ? "ok" : "";
+  $("engt").textContent = dling ? "Installing" : !ready ? "No voice model installed" : warming ? "Warming up the engine" : loadedDt ? "Engine ready" + (self.crossOriginIsolated ? ", turbo on" : "") : "Model installed, engine asleep";
+}
+$("eng").onclick = () => $("models").scrollIntoView({ behavior: "smooth" });
 function friendly(e) {
   const m = String(e?.message || e);
   if (/memory|alloc/i.test(m)) return "The device ran out of memory. Close other apps or use a shorter script.";
   if (/404|not found|locate|load model|protobuf/i.test(m)) return "Model files are missing or damaged. Delete the model, then download or import it again.";
   if (/fetch|network|import/i.test(m)) return "The engine needs one online start to cache its libraries. Connect to the internet and try again.";
   return m;
+}
+function turboOff() {
+  store.set("turbo", "0"); navigator.serviceWorker?.controller?.postMessage({ turbo: false });
+  toast("info", "Turbo mode turned off", "It could not start on this device. Restarting in standard mode.", 2600); setTimeout(() => location.reload(), 2300);
+}
+function failLoad(e) {
+  toast("err", "Engine could not start", friendly(e), 8000);
+  if (store.get("turbo", "0") === "1" && self.crossOriginIsolated) turboOff();
 }
 
 async function polish(f32, sr, rate, bassDb) {
@@ -495,43 +539,81 @@ function splitText(t, max = 120) {
 }
 
 /* ---------- Synthesis ---------- */
-let busy = false, cancelled = false, stalled = false, gs = null, tick = 0, pvAudio = null;
-function setDock(mode, pct, eta, label) {
-  const go = $("go"); go.className = "go" + (mode === "idle" ? "" : mode === "gen" ? " gen" : " wait");
-  $("fill").style.width = mode === "gen" ? pct + "%" : "";
-  $("gl").textContent = mode === "idle" ? "Generate voice" : mode === "gen" ? `Generating ${pct}%` : label || "Starting engine";
-  if (mode === "idle") $("gr").textContent = ""; $("stop").hidden = mode === "idle"; go.disabled = mode !== "idle";
+let busy = false, cancelled = false, stalled = false, gs = null, tick = 0, pvAudio = null, wl = null, ka = null, lastN = 0, lastM = 0;
+
+
+// Silent keep-alive audio and a media session keep Android from freezing the tab, and show live progress on the lock screen.
+const noise = Float32Array.from({ length: 8000 }, () => (Math.random() - 0.5) * 4 / 32768);
+async function keepAwake(on) {
+  if (on) {
+    try { wl = await navigator.wakeLock?.request("screen"); } catch {}
+    try { if (!ka) { ka = new Audio(URL.createObjectURL(toWav(noise, 8000))); ka.loop = true; } ka.play().catch(() => {}); } catch {}
+    try { navigator.mediaSession.setActionHandler("stop", cancelRun); } catch {}
+  } else {
+    try { wl?.release(); } catch {} wl = null; try { ka?.pause(); } catch {}
+    try { navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = "none"; } catch {}
+  }
 }
-function paint() {
-  if (!gs) return; const el = fmtT((Date.now() - gs.t0) / 1000);
-  $("gr").textContent = gs.n ? `${Math.min(gs.cur + 1, gs.n)}/${gs.n}, ${gs.eta ? gs.eta + " left" : el}` : el;
+document.addEventListener("visibilitychange", () => {
+  if (busy && !document.hidden) { navigator.wakeLock?.request("screen").then((l) => { wl = l; }).catch(() => {}); closeProgress(); }
+});
+const askNotify = () => { try { if ("Notification" in window && Notification.permission === "default") Notification.requestPermission(); } catch {} };
+async function notify(title, body, tag, quiet) {
+  try {
+    if (Notification.permission !== "granted") return; const reg = await navigator.serviceWorker.ready;
+    await reg.showNotification(title, { body, tag, silent: !!quiet, renotify: !quiet, icon: "icon.svg", badge: "icon.svg" });
+  } catch {}
+}
+function closeProgress() { navigator.serviceWorker?.ready.then((r) => r.getNotifications({ tag: "vo-prog" })).then((l) => l.forEach((n) => n.close())).catch(() => {}); }
+
+// Redraws the run panel four times a second. Progress inside a passage is estimated from measured speed, so the number moves continuously.
+function draw() {
+  if (!gs) return; const now = Date.now(), el = (now - gs.t0) / 1000;
+  if (gs.stage === "wait") {
+    if (now - gs.c0 > 300000) { stalled = true; killWorker(); return; }
+    $("rl").textContent = gs.label; $("rn").textContent = fmtT(el); $("ru").hidden = true; $("rb").className = "rb wait";
+    $("rpart").textContent = "This only happens once per session"; $("reta").textContent = ""; return;
+  }
+  const L = gs.lens[gs.cur] || 1, part = (now - gs.c0) / 1000;
+  if (part > Math.max(150, 8 * L / gs.cps)) { stalled = true; killWorker(); return; }
+  const done = gs.done + Math.min(0.96, part * gs.cps / L) * L; gs.p = Math.max(gs.p, Math.min(99, done / gs.total * 100));
+  const eta = Math.max(0, (gs.total - done) / gs.cps), p = Math.floor(gs.p);
+  $("rl").textContent = gs.label === "Starting engine" ? "Generating voiceover" : gs.label; $("rn").textContent = p; $("ru").hidden = false; $("rb").className = "rb"; $("rf").style.width = gs.p + "%";
+  $("rpart").textContent = gs.n > 1 ? `Part ${Math.min(gs.cur + 1, gs.n)} of ${gs.n}` : "Rendering"; $("reta").textContent = p < 3 ? "Estimating time" : `${fmtT(eta)} left`;
+  if (now - lastM > 1000) { lastM = now; try { navigator.mediaSession.metadata = new MediaMetadata({ title: `${p}% done`, artist: gs.label, album: "Voiceover Studio" }); navigator.mediaSession.playbackState = "playing"; } catch {} }
+  if (document.hidden && now - lastN > 4000) { lastN = now; notify("Generating voiceover", `${p}% done, about ${fmtT(eta)} left`, "vo-prog", true); }
 }
 function begin(label) {
-  busy = true; cancelled = stalled = false; kick(); setDock("wait", 0, "", label);
-  gs = { n: 0, cur: 0, eta: "", t0: Date.now(), c0: Date.now() }; clearInterval(tick);
-  tick = setInterval(() => { if ((Date.now() - gs.c0) / 1000 > (gs.cur ? 150 : 300)) { stalled = true; killWorker(); return; } paint(); }, 1000); paint();
+  busy = true; cancelled = stalled = false; kick(); $("dock").classList.add("run"); document.body.classList.add("run");
+  gs = { stage: "wait", label, n: 0, lens: [], total: 1, cur: 0, done: 0, p: 0, t0: Date.now(), c0: Date.now(), cps: +store.get("cps", 2) || 2 };
+  clearInterval(tick); tick = setInterval(draw, 250); draw(); keepAwake(true);
 }
-function end() { clearInterval(tick); gs = null; busy = false; setDock("idle"); }
+function end() { clearInterval(tick); gs = null; busy = false; $("dock").classList.remove("run"); document.body.classList.remove("run"); keepAwake(false); closeProgress(); }
 function fail(e) {
-  if (cancelled) return; console.error(e); const s = stalled; killWorker();
+  if (cancelled) return; console.error(e); const s = stalled, early = gs?.stage === "wait"; killWorker();
   toast("err", s ? "Engine stopped responding" : "Generation failed", s ? "This passage took too long on your device. Close other apps or try a shorter script." : friendly(e), 8000);
+  if (early && store.get("turbo", "0") === "1" && self.crossOriginIsolated) turboOff();
 }
-$("stop").onclick = () => { cancelled = true; killWorker(); toast("info", "Cancelled", "Your script is saved."); };
+function cancelRun() { cancelled = true; gs?.stage === "gen" ? dropPending() : killWorker(); toast("info", "Cancelled", "Your script is saved."); }
+$("stop").onclick = cancelRun;
 
-async function render(text, vid, onProg) {
-  await ensureEngine();
-  const rate = +$("deep").value, speed = +$("speed").value, bass = +$("bass").value;
-  const chunks = splitText(text), total = chunks.reduce((n, c) => n + c.length, 0), t0 = Date.now(), pcm = []; let done = 0, sr = 24000;
-  onProg?.(0, 0, chunks.length, "");
-  await ask({ t: "gen", chunks, voice: vid, speed: speed / rate }, (d) => {
-    if (d.t === "chunk") {
-      sr = d.sr; pcm.push(d.audio, new Float32Array(Math.floor(sr * 0.12))); done += chunks[d.i].length;
-      const p = done / total; onProg?.(p, d.i + 1, chunks.length, p > 0.05 && p < 1 ? fmtT((Date.now() - t0) / 1000 / p * (1 - p)) : "");
+function render(text, vid, track) {
+  return serial(async () => {
+    await ensureEngine(); if (cancelled) throw new Error("cancelled");
+    const rate = +$("deep").value, speed = +$("speed").value, bass = +$("bass").value, chunks = splitText(text), pcm = []; let sr = 24000;
+    if (track) { track.stage = "gen"; track.lens = chunks.map((c) => c.length); track.n = chunks.length; track.total = track.lens.reduce((a, b) => a + b, 0) || 1; track.c0 = Date.now(); }
+    for (let i = 0; i < chunks.length; i++) {
+      const d = await ask({ t: "say", text: chunks[i], voice: vid, speed: speed / rate });
+      sr = d.sr; pcm.push(d.audio, new Float32Array(Math.floor(sr * 0.12)));
+      if (track) {
+        const dt = (Date.now() - track.c0) / 1000;
+        if (dt > 0.5) { track.cps = Math.min(40, Math.max(0.3, 0.5 * track.cps + 0.5 * chunks[i].length / dt)); store.set("cps", track.cps.toFixed(2)); }
+        track.done += chunks[i].length; track.cur = i + 1; track.c0 = Date.now();
+      }
     }
-    return d.t === "done";
+    const all = new Float32Array(pcm.reduce((n, c) => n + c.length, 0)); let o = 0; for (const c of pcm) { all.set(c, o); o += c.length; }
+    return { fin: await polish(all, sr, rate, bass), sr };
   });
-  const all = new Float32Array(pcm.reduce((n, c) => n + c.length, 0)); let o = 0; for (const c of pcm) { all.set(c, o); o += c.length; }
-  return { fin: await polish(all, sr, rate, bass), sr };
 }
 
 $("go").onclick = async () => {
@@ -540,20 +622,20 @@ $("go").onclick = async () => {
   if (!text) return toast("info", "Script is empty", "Write or paste your script, then generate.");
   await refresh(); if (!ready) return toast("info", "Voice model required", "Download or import a model in the Voice model section.");
   if (!have.has(voice)) return toast("info", "Voice not installed", "Download this voice from the Voice section first.");
-  begin("Starting engine"); window.scrollTo({ top: 0, behavior: "smooth" });
-  let wl = null; try { wl = await navigator.wakeLock?.request("screen"); } catch {}
+  warmFail = false; askNotify(); begin("Starting engine");
   try {
     if ($("hing").checked) text = hinglish(text);
-    const { fin, sr } = await render(text, voice, (p, i, n, eta) => { gs.n = n; gs.cur = i; gs.eta = eta; gs.c0 = Date.now(); setDock("gen", Math.min(99, Math.floor(p * 100))); paint(); });
-    const url = URL.createObjectURL(toWav(fin, sr));
+    const { fin, sr } = await render(text, voice, gs);
+    const url = URL.createObjectURL(toWav(fin, sr)), dur = fmtT(fin.length / sr);
     if (au.dataset.url) URL.revokeObjectURL(au.dataset.url);
     au.dataset.url = url; au.src = url; const name = vname(voice);
     $("dl2").href = url; $("dl2").download = `voiceover-${name.toLowerCase()}.wav`; $("dl2").removeAttribute("aria-disabled");
-    $("pp").disabled = $("seek").disabled = false; $("outCap").textContent = `${name}, ${fmtT(fin.length / sr)}`;
-    toast("ok", "Voiceover ready", `${fmtT(fin.length / sr)} in the ${name} voice.`, 4200);
-    $("viz").scrollIntoView({ behavior: "smooth", block: "center" }); pvAudio?.pause(); au.play().catch(() => {});
+    $("pp").disabled = $("seek").disabled = false; $("outCap").textContent = `${name}, ${dur}`;
+    toast("ok", "Voiceover ready", `${dur} in the ${name} voice.`, 4200);
+    notify("Voiceover ready", `${dur} in the ${name} voice. Tap to listen.`, "vo-done", false); navigator.vibrate?.([120, 60, 120]);
+    end(); $("viz").scrollIntoView({ behavior: "smooth", block: "center" }); pvAudio?.pause(); au.play().catch(() => {});
   } catch (e) { fail(e); }
-  finally { try { wl?.release(); } catch {} end(); }
+  finally { if (busy) end(); }
 };
 
 async function preview(id) {
@@ -563,9 +645,9 @@ async function preview(id) {
   au.pause(); pvAudio?.pause();
   const key = [id, $("deep").value, $("speed").value, $("bass").value].join("|");
   if (!pvCache[key]) {
-    begin("Preparing preview"); pvState[id] = "Loading"; drawVoices();
+    warmFail = false; begin("Preparing preview"); pvState[id] = "Loading"; drawVoices();
     try {
-      const { fin, sr } = await render("Hello. This is how this voice sounds with your current settings.", id);
+      const { fin, sr } = await render("Hello, this is how I sound.", id, gs);
       pvCache[key] = URL.createObjectURL(toWav(fin, sr));
     } catch (e) { fail(e); }
     pvState[id] = ""; end(); drawVoices(); if (!pvCache[key]) return;
@@ -573,6 +655,22 @@ async function preview(id) {
   const a = pvAudio = new Audio(pvCache[key]); pvState[id] = "Stop"; drawVoices();
   a.onended = a.onpause = () => { pvState[id] = ""; drawVoices(); }; a.play().catch(() => {});
 }
+
+// Turbo mode: the service worker adds the headers that unlock multi-threaded WASM. It turns itself off if the engine cannot start.
+$("turbo").checked = store.get("turbo", "0") === "1";
+$("turbo").onchange = async () => {
+  const on = $("turbo").checked; store.set("turbo", on ? "1" : "0"); sessionStorage.removeItem("tb");
+  try { (await navigator.serviceWorker.ready).active?.postMessage({ turbo: on }); } catch {}
+  toast("info", on ? "Turbo mode on" : "Turbo mode off", "Restarting the app to apply it.", 1800); setTimeout(() => location.reload(), 1500);
+};
+(async () => {
+  if (store.get("turbo", "0") !== "1" || self.crossOriginIsolated || !navigator.serviceWorker) return;
+  try {
+    const reg = await navigator.serviceWorker.ready; reg.active?.postMessage({ turbo: true });
+    if (!sessionStorage.getItem("tb")) { sessionStorage.setItem("tb", "1"); await sleep(400); location.reload(); }
+    else { store.set("turbo", "0"); $("turbo").checked = false; toast("info", "Turbo mode unavailable", "This browser did not allow multi-core mode. Standard mode is on.", 6000); }
+  } catch {}
+})();
 
 /* ---------- Player and visualizer ---------- */
 const au = $("player"), ICON_PLAY = '<svg viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>',
@@ -617,7 +715,7 @@ function frame(t) {
 }
 addEventListener("resize", fit); fit();
 
-upCnt(); setDock("idle");
+upCnt();
 migrate().then(refresh).catch(refresh);
 </script>
 </body>

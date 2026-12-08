@@ -6,14 +6,14 @@ Private text-to-speech that runs fully on your phone (Kokoro-82M). No API key, n
 index.html, worker.js, vault.js, sw.js, manifest.webmanifest, icon.svg, README.md
 
 ## Deploy (GitHub Pages)
-1. Upload every file to a repo. 2. Settings, Pages, branch `main`, folder `/ (root)`.
-3. Open the page URL, then Add to Home screen. Open it once online so the engine libraries get cached.
+1. Upload every file. 2. Settings, Pages, branch `main`, folder `/ (root)`.
+3. Open the page, Add to Home screen, allow notifications. Open it once online so the engine libraries get cached.
 
-## Voice model
-- **Download**: Standard (92 MB) or High quality (326 MB) with live percentage, plus 13 male voices you can download one by one or all at once. Each voice has a Preview button.
-- **Export to phone**: writes one `voiceover-model.vsm` file (Downloads folder, or the share sheet on iPhone).
-- **Import from phone**: accepts `.vsm` packs, or loose Kokoro files: `model.onnx`, `model_fp16.onnx`, `model_quantized.onnx`, voice files like `am_adam.bin`, `config.json`, `tokenizer.json`.
-- A model from the previous version is moved into the vault automatically.
-
-## Why it no longer freezes
-Inference runs in a separate worker (`worker.js`), long scripts are cut into small passages, and progress, time left and Cancel are shown in the bottom bar.
+## What it does
+- **Models and voices**: Standard (92 MB) or High quality (326 MB), plus 13 male voices, each with Preview. Live download percentage.
+- **Save and restore**: Export to phone writes one `.vsm` file. Import accepts `.vsm` packs or loose Kokoro files (`model*.onnx`, voice `.bin`, `config.json`, `tokenizer*.json`).
+- **Always warm**: the engine loads in the background, so Preview and Generate start without a cold-start wait.
+- **Live progress**: percent, part count and time left update four times a second. Calibrates to your phone's speed.
+- **Background**: keeps the screen on, plays silent audio so Android does not freeze the tab, shows progress on the lock screen, and sends a notification when the voiceover is ready.
+- **Tuning**: presets (Natural, Warm, Narrator, Deep) and Reset to default.
+- **Turbo mode**: optional multi-core mode. If the engine cannot start with it, it turns itself off.

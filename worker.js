@@ -18,19 +18,17 @@ Object.defineProperty(self, "caches", { configurable: true, value: { open: async
 
 let tts = null;
 const post = (m, t) => self.postMessage(m, t || []);
+// One passage per request, tagged with an id. The UI can cancel without restarting the engine.
 self.onmessage = async ({ data: d }) => {
   try {
     if (d.t === "load") {
       const { KokoroTTS } = await import(KOKORO);
       tts = await KokoroTTS.from_pretrained(MODEL, { dtype: d.dtype, device: "wasm" });
-      post({ t: "ready" });
-    } else if (d.t === "gen") {
-      for (let i = 0; i < d.chunks.length; i++) {
-        const a = await tts.generate(d.chunks[i], { voice: d.voice, speed: d.speed });
-        const audio = a.audio.slice();
-        post({ t: "chunk", i, sr: a.sampling_rate, audio }, [audio.buffer]);
-      }
-      post({ t: "done" });
+      post({ t: "ready", id: d.id });
+    } else if (d.t === "say") {
+      const a = await tts.generate(d.text, { voice: d.voice, speed: d.speed });
+      const audio = a.audio.slice();
+      post({ t: "audio", id: d.id, sr: a.sampling_rate, audio }, [audio.buffer]);
     }
-  } catch (e) { post({ t: "error", msg: String(e?.message || e) }); }
+  } catch (e) { post({ t: "error", id: d.id, msg: String(e?.message || e) }); }
 };
