@@ -16,6 +16,28 @@ self.fetch = async (input, init) => {
 const nop = { match: async () => undefined, put: async () => {}, delete: async () => false, keys: async () => [] };
 Object.defineProperty(self, "caches", { configurable: true, value: { open: async () => nop, match: async () => undefined, has: async () => false, delete: async () => false, keys: async () => [] } });
 
+// Piper (Hindi and other voices): ONNX voice model plus its config, both read from the vault.
+const ORT = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/ort.min.mjs", ORT_BASE = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/";
+let ort = null, psess = null, pid = null, pcfg = null;
+async function pload(id) {
+  if (pid === id && psess) return;
+  if (!ort) { ort = await import(ORT); ort.env.wasm.wasmPaths = ORT_BASE; }
+  const model = await vget(`piper/${id}.onnx`), cfg = await vget(`piper/${id}.json`);
+  if (!model || !cfg) throw new Error("Voice files are missing. Download or import the voice again.");
+  pcfg = JSON.parse(await cfg.text());
+  psess = await ort.InferenceSession.create(new Uint8Array(await model.arrayBuffer()), { executionProviders: ["wasm"] }); pid = id;
+}
+async function psay(ids, speed, sid) {
+  const inf = pcfg.inference || {}, big = (a) => BigInt64Array.from(a, BigInt);
+  const feeds = {
+    input: new ort.Tensor("int64", big(ids), [1, ids.length]), input_lengths: new ort.Tensor("int64", big([ids.length]), [1]),
+    scales: new ort.Tensor("float32", Float32Array.from([inf.noise_scale ?? 0.667, (inf.length_scale ?? 1) / (speed || 1), inf.noise_w ?? 0.8]), [3]),
+  };
+  if ((pcfg.num_speakers || 1) > 1) feeds.sid = new ort.Tensor("int64", big([sid || 0]), [1]);
+  const out = await psess.run(feeds), audio = Float32Array.from(out[Object.keys(out)[0]].data);
+  return { audio, sr: pcfg.audio?.sample_rate || 22050 };
+}
+
 let tts = null;
 const post = (m, t) => self.postMessage(m, t || []);
 // One passage per request, tagged with an id. The UI can cancel without restarting the engine.
@@ -25,6 +47,12 @@ self.onmessage = async ({ data: d }) => {
       const { KokoroTTS } = await import(KOKORO);
       tts = await KokoroTTS.from_pretrained(MODEL, { dtype: d.dtype, device: "wasm" });
       post({ t: "ready", id: d.id });
+    } else if (d.t === "pvoice") {
+      await pload(d.id); post({ t: "ready", id: d.id });
+    } else if (d.t === "psay") {
+      await pload(d.voice);
+      const { audio, sr } = await psay(d.ids, d.speed, d.sid);
+      post({ t: "audio", id: d.id, sr, audio }, [audio.buffer]);
     } else if (d.t === "say") {
       const a = await tts.generate(d.text, { voice: d.voice, speed: d.speed });
       const audio = a.audio.slice();

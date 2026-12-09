@@ -55,11 +55,17 @@ textarea::placeholder{color:var(--mut)}
 .chip{padding:8px 15px;border-radius:99px;border:1.5px solid var(--ink);font-size:13.5px;font-weight:600;transition:background .2s,color .2s}
 .chip.on{background:var(--ink);color:var(--bg)}
 .lnk{font-size:13px;font-weight:500;color:var(--mut);padding:2px 0;text-decoration:underline;text-underline-offset:3px}
+.tags{display:flex;gap:8px;overflow-x:auto;margin-top:12px;padding-bottom:2px;scrollbar-width:none}.tags::-webkit-scrollbar{display:none}
+.tags .chip{flex:none;padding:6px 13px;font-size:13px}
 .tb{margin-top:20px;align-items:flex-start}.tb small{display:block;color:var(--mut);font-size:13px;margin-top:1px}
 .sw input:focus-visible+s{outline:2px solid var(--ink);outline-offset:3px}
+.fix{margin-top:16px}.fix summary{cursor:pointer;font-weight:600;font-size:14px;list-style:none}.fix summary::-webkit-details-marker{display:none}
+.fix summary::after{content:"  +";color:var(--mut)}.fix[open] summary::after{content:"  \2212"}
+.fix .note{margin-top:8px}.fix textarea{min-height:96px;font-size:14.5px;line-height:1.5}
 /* voices and models */
 .vrow{display:flex;align-items:center;gap:10px;padding:13px 0;border-top:1px solid var(--line)}
-.vrow:first-child{border-top:0}
+.vrow:first-child,.grp+.vrow{border-top:0}
+.grp{margin:20px 0 2px;font-size:13px;font-weight:600;color:var(--mut)}.grp:first-child{margin-top:0}
 .vsel{flex:1;min-width:0;text-align:left;display:block;padding:2px 0}
 .vsel b{font-weight:500;font-size:17px;display:block}
 .vsel small{color:var(--mut);font-size:13px}
@@ -152,16 +158,29 @@ body.run{padding-bottom:calc(250px + env(safe-area-inset-bottom))}
   <section class="sec">
     <h2>Script <span>English or Hinglish</span></h2>
     <textarea id="text" placeholder="Write or paste your script here."></textarea>
+    <div class="tags" id="tags" aria-label="Insert a pause or emotion tag"></div>
     <div class="meta">
-      <div><span id="cnt">0 words</span><span id="est"></span></div>
+      <div><span id="cnt">0 words</span><span id="est"></span><button class="lnk" id="conv" hidden style="margin-left:12px">Convert to Devanagari</button></div>
       <label class="sw"><input type="checkbox" id="hing" checked><s></s>Hinglish pronunciation</label>
     </div>
+    <details class="fix"><summary>Pronunciation fixes</summary>
+      <p class="note">Hear a word wrong? Respell it the way it should sound, one per line. Example: samajh = samuj</p>
+      <textarea id="dict" placeholder="samajh = samuj"></textarea>
+    </details>
   </section>
 
   <section class="sec">
-    <h2>Voice <span>Tap Preview to listen</span></h2>
+    <h2>Voice <span>Preview is saved after the first listen</span></h2>
     <div id="voices"></div>
     <button class="btn txt" id="vall" hidden>Download all voices</button>
+  </section>
+
+  <section class="sec">
+    <h2>Delivery <button class="lnk" id="dreset">Reset to default</button></h2>
+    <p class="note">Set one overall emotion, or switch inside the script with tags like [excited] and [pause 1s]. Emotion is shaped with speed, pitch and volume, so keep your punctuation expressive.</p>
+    <div class="chips" id="emos"></div>
+    <div class="sl"><div class="r"><span>Pause between sentences</span><b id="sdv"></b></div><input type="range" id="spause" min="0" max="1" step="0.05" value="0.2"></div>
+    <div class="sl"><div class="r"><span>Pause between paragraphs</span><b id="pdv"></b></div><input type="range" id="ppause" min="0" max="2.5" step="0.1" value="0.8"></div>
   </section>
 
   <section class="sec">
@@ -200,6 +219,7 @@ body.run{padding-bottom:calc(250px + env(safe-area-inset-bottom))}
 
 <script type="module">
 import { vget, vput, vdel, vlist } from "./vault.js";
+import { toDevanagari, hasLatin, phonemize, warmPhonemizer } from "./hindi.js";
 
 const $ = (id) => document.getElementById(id);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -228,28 +248,55 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").ca
 const VC = ["am_michael", "am_fenrir", "am_onyx", "bm_george", "am_adam", "am_echo", "am_eric", "am_liam", "am_puck", "am_santa", "bm_daniel", "bm_fable", "bm_lewis"];
 const META = { am_michael: "Warm and deep", am_fenrir: "Bold and strong", am_onyx: "Dark and heavy", bm_george: "British and rich" };
 const KIND = { am: "American male", bm: "British male", af: "American female", bf: "British female" };
-const vname = (id) => id[3].toUpperCase() + id.slice(4);
+const vname = (id) => {
+  const v = HV.find((x) => x.id === id); if (v) return v.name;
+  if (hv.all.has(id)) return (id.split("-")[1] || id).replace(/^./, (c) => c.toUpperCase());
+  return id[3].toUpperCase() + id.slice(4);
+};
 const mini = (txt, fn) => { const b = document.createElement("button"); b.className = "mini"; b.textContent = txt; b.onclick = fn; b.disabled = dling; return b; };
 const pvState = {};
 let voice = store.get("voice", VC[0]), have = new Set(), vq = new Set(); const pvCache = {};
+const HFB = "https://huggingface.co/rhasspy/piper-voices/resolve/main/";
+const RTB = ["https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize", "https://unpkg.com/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize"];
+const HV = [
+  { id: "hi_IN-pratham-medium", name: "Pratham", note: "Hindi, male", dir: "hi/hi_IN/pratham/medium/", size: 63e6 },
+  { id: "hi_IN-rohan-medium", name: "Rohan", note: "Hindi, male", dir: "hi/hi_IN/rohan/medium/", size: 63e6 },
+  { id: "hi_IN-priyamvada-medium", name: "Priyamvada", note: "Hindi, female", dir: "hi/hi_IN/priyamvada/medium/", size: 63e6 },
+];
+const RTJOBS = [["js", 2e5], ["wasm", 5e5], ["data", 18e6]].map(([e, n]) => [`piper/rt.${e}`, n, RTB.map((b) => `${b}.${e}`)]);
+const hv = { ok: new Set(), all: new Set(), rt: false };
+const isHi = (id) => HV.some((v) => v.id === id) || hv.all.has(id);
+let convBackup = null;
+function syncConv() {
+  $("conv").hidden = !(isHi(voice) && (hasLatin($("text").value) || convBackup !== null));
+  $("conv").textContent = convBackup !== null ? "Undo conversion" : "Convert to Devanagari";
+}
 function drawVoices() {
   const ids = [...VC, ...[...have].filter((i) => !VC.includes(i) && /^[ab][mf]_\w+$/.test(i))];
-  if (have.size && !have.has(voice)) voice = ids.find((i) => have.has(i));
+  if (!isHi(voice) && have.size && !have.has(voice)) voice = ids.find((i) => have.has(i)) || voice;
   const box = $("voices"); box.innerHTML = "";
-  for (const id of ids) {
-    const on = have.has(id), r = document.createElement("div"); r.className = "vrow" + (on && id === voice ? " on" : "");
-    r.innerHTML = `<button class="vsel"><b>${vname(id)}</b><small>${META[id] || KIND[id.slice(0, 2)] || "Imported voice"}</small></button><div class="acts"></div>`;
+  const head = (txt) => { const h = document.createElement("p"); h.className = "grp"; h.textContent = txt; box.appendChild(h); };
+  const add = (id, name, note, on, label, get) => {
+    const r = document.createElement("div"); r.className = "vrow" + (on && id === voice ? " on" : "");
+    r.innerHTML = '<button class="vsel"><b></b><small></small></button><div class="acts"></div>';
+    r.querySelector("b").textContent = name; r.querySelector("small").textContent = note;
     const a = r.querySelector(".acts");
     if (on) {
       a.append(mini(pvState[id] || "Preview", () => preview(id)), document.createElement("u"));
-      r.querySelector(".vsel").onclick = () => { voice = id; store.set("voice", id); drawVoices(); };
+      r.querySelector(".vsel").onclick = () => { voice = id; store.set("voice", id); drawVoices(); setTimeout(prewarm, 300); };
     } else {
-      const g = mini(vq.has(id) ? "0%" : "Download", () => getVoices([id])); if (vq.has(id)) g.dataset.busy = 1; g.disabled = dling; a.append(g);
-      r.querySelector(".vsel").onclick = () => getVoices([id]);
+      const g = mini(vq.has(id) ? "0%" : label, get); if (vq.has(id)) g.dataset.busy = 1; g.disabled = dling; a.append(g);
+      r.querySelector(".vsel").onclick = get;
     }
     box.appendChild(r);
-  }
-  $("vall").hidden = dling || VC.every((i) => have.has(i));
+  };
+  head("English");
+  ids.sort((a, b) => have.has(b) - have.has(a));
+  for (const id of ids) add(id, vname(id), META[id] || KIND[id.slice(0, 2)] || "Imported voice", have.has(id), "Download", () => getVoices([id]));
+  head("Hindi and Hinglish");
+  const extra = [...hv.all].filter((i) => !HV.some((v) => v.id === i)).map((i) => ({ id: i, name: (i.split("-")[1] || i).replace(/^./, (c) => c.toUpperCase()), note: "Imported Piper voice", size: 0 }));
+  for (const v of [...HV, ...extra].sort((a, b) => hv.ok.has(b.id) - hv.ok.has(a.id))) add(v.id, v.name, v.note, hv.ok.has(v.id), `Download ${MB(v.size + (hv.rt ? 0 : 19e6))} MB`, () => getHindi(v.id));
+  $("vall").hidden = dling || VC.every((i) => have.has(i)); syncConv();
 }
 $("vall").onclick = () => getVoices(VC.filter((i) => !have.has(i)));
 
@@ -262,20 +309,29 @@ function bindRange(id, out, fmt) {
 bindRange("speed", "spv", (v) => (+v).toFixed(2) + "×");
 bindRange("deep", "dpv", (v) => (+v).toFixed(2));
 bindRange("bass", "bsv", (v) => v + " dB");
+bindRange("spause", "sdv", (v) => (+v).toFixed(2) + " s");
+bindRange("ppause", "pdv", (v) => (+v).toFixed(1) + " s");
 const PRESETS = [["Natural", 1, 1, 0], ["Warm", 0.98, 0.93, 5], ["Narrator", 0.95, 0.9, 6], ["Deep", 0.9, 0.85, 8]];
 function setTune(s, d, b) { for (const [id, v] of [["speed", s], ["deep", d], ["bass", b]]) { $(id).value = v; $(id).dispatchEvent(new Event("input")); } }
 function markPreset() { document.querySelectorAll("#presets .chip").forEach((c, i) => { const q = PRESETS[i]; c.classList.toggle("on", +$("speed").value === q[1] && +$("deep").value === q[2] && +$("bass").value === q[3]); }); }
 PRESETS.forEach(([n, s, d, b]) => { const c = document.createElement("button"); c.className = "chip"; c.textContent = n; c.onclick = () => setTune(s, d, b); $("presets").appendChild(c); });
 $("reset").onclick = () => { setTune(0.98, 0.93, 5); toast("ok", "Voice settings reset", "Speed, deepness and bass are back to default."); };
 function upCnt() {
-  markPreset();
-  const t = $("text").value, w = (t.trim().match(/\S+/g) || []).length;
+  markPreset(); syncConv();
+  const t = $("text").value, w = (t.replace(TAGRE, " ").trim().match(/\S+/g) || []).length;
   $("cnt").textContent = w.toLocaleString("en-US") + (w === 1 ? " word" : " words");
   $("est").textContent = w ? "About " + fmtT(w / (2.6 * +$("speed").value)) : "";
   store.set("script", t);
 }
 $("text").value = store.get("script", ""); $("text").addEventListener("input", upCnt);
-$("hing").checked = store.get("hing", "1") === "1"; $("hing").onchange = () => store.set("hing", $("hing").checked ? "1" : "0");
+$("text").addEventListener("input", () => { convBackup = null; syncConv(); });
+$("conv").onclick = () => {
+  if (convBackup !== null) { $("text").value = convBackup; convBackup = null; }
+  else { convBackup = $("text").value; $("text").value = toDevanagari(prep(convBackup, true)); toast("ok", "Converted to Devanagari", "Fix any word you like, then generate."); }
+  upCnt(); syncConv();
+};
+$("hing").checked = store.get("hing", "1") === "1"; $("dict").value = store.get("dict", ""); $("dict").addEventListener("input", () => store.set("dict", $("dict").value));
+$("hing").onchange = () => store.set("hing", $("hing").checked ? "1" : "0");
 
 /* ---------- Hinglish respelling ---------- */
 const HING = {
@@ -322,12 +378,15 @@ async function refresh() {
   let dt = store.get("dtype", "q8");
   if (!has("onnx/" + REV[dt]) && onnx[0]) { dt = DT[onnx[0].k.slice(5)] || dt; store.set("dtype", dt); }
   ready = has("onnx/" + REV[dt]) && CORE.every(has) && have.size > 0;
+  hv.rt = ["js", "wasm", "data"].every((e) => has("piper/rt." + e));
+  hv.all = new Set(L.filter((x) => /^piper\/.+\.onnx$/.test(x.k) && has(x.k.replace(/\.onnx$/, ".json"))).map((x) => x.k.slice(6, -5)));
+  hv.ok = hv.rt ? hv.all : new Set(); const any = ready || hv.ok.size > 0;
   const size = L.reduce((n, x) => n + x.size, 0);
-  document.body.classList.toggle("nomodel", !ready);
+  document.body.classList.toggle("nomodel", !any);
   setEng();
   $("mSize").textContent = size ? MB(size) + " MB on this phone" : "";
-  $("mNote").textContent = ready ? "Models and voices are saved on this phone. Export a copy to keep it safe, or import another any time." : "Install a voice model to begin. Download one below, or import a model you saved earlier.";
-  $("exp").hidden = !ready; $("del").hidden = !size; $("imp").disabled = $("exp").disabled = dling;
+  $("mNote").textContent = any ? "Models and voices are saved on this phone. Export a copy to keep it safe, or import another any time." : "Install a voice model to begin. Download one below, or import a model you saved earlier.";
+  $("exp").hidden = !any; $("del").hidden = !size; $("imp").disabled = $("exp").disabled = dling;
   drawModels(L); drawVoices(); setTimeout(prewarm, 1200);
   return { ready };
 }
@@ -357,11 +416,11 @@ function showPct(label) {
   document.querySelectorAll(".mini[data-busy]").forEach((b) => { b.textContent = Math.floor(p) + "%"; });
 }
 async function grab(path) {
-  const st = prog[path], parts = [];
-  for (let a = 0; ; a++) {
+  const st = prog[path], parts = [], urls = [].concat(st.url || BASE + path); let ui = 0, fails = 0;
+  for (;;) {
     try {
       let r;
-      try { r = await fetch(BASE + path, st.got ? { headers: { Range: `bytes=${st.got}-` } } : {}); }
+      try { r = await fetch(urls[ui], st.got ? { headers: { Range: `bytes=${st.got}-` } } : {}); }
       catch (e) { if (st.got) { parts.length = 0; st.got = 0; } throw e; }
       if (st.got && r.status !== 206) { parts.length = 0; st.got = 0; }
       if (!r.ok) throw new Error("Server returned " + r.status);
@@ -369,17 +428,28 @@ async function grab(path) {
       const rd = r.body.getReader();
       for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); st.got += value.length; showPct(); }
       break;
-    } catch (e) { if (a >= 5) throw e; await sleep(1200 * (a + 1)); }
+    } catch (e) {
+      fails++; if (fails >= 3 && ui < urls.length - 1) { ui++; fails = 0; parts.length = 0; st.got = 0; } else if (fails >= 6) throw e;
+      await sleep(1200 * fails);
+    }
   }
   await vput(path, new Blob(parts)); st.got = st.total; showPct();
 }
 async function install(jobs, showBox) {
   if (dling) return false; dling = true; navigator.storage?.persist?.();
-  for (const k in prog) delete prog[k]; for (const [p, n] of jobs) prog[p] = { got: 0, total: n };
+  for (const k in prog) delete prog[k]; for (const [p, n, url] of jobs) prog[p] = { got: 0, total: n, url };
   $("dlbox").hidden = !showBox; refresh(); showPct("Starting download");
   try { for (const [p] of jobs) { if (await vget(p)) prog[p].got = prog[p].total; else await grab(p); } return true; }
   catch (e) { console.error(e); toast("err", "Download interrupted", "Check your connection and try again. Files already saved are kept."); return false; }
   finally { dling = false; $("dlbox").hidden = true; }
+}
+async function getHindi(id) {
+  if (dling) return; const v = HV.find((x) => x.id === id), jobs = hv.rt ? [] : [...RTJOBS];
+  if (v) jobs.push([`piper/${id}.onnx`, v.size, HFB + v.dir + id + ".onnx"], [`piper/${id}.json`, 6e3, HFB + v.dir + id + ".onnx.json"]);
+  vq = new Set([id]); drawVoices();
+  const ok = await install(jobs, true); vq = new Set();
+  if (ok) { voice = id; store.set("voice", id); toast("ok", `${v?.name || "Voice"} installed`, "Saved on this phone. Convert Roman text to Devanagari for the clearest Hindi."); }
+  await refresh();
 }
 async function installModel(m) {
   const jobs = [["config.json", 2e3], ["tokenizer.json", 3e3], ["tokenizer_config.json", 1e3], ...VC.slice(0, 4).map((v) => [`voices/${v}.bin`, 522e3]), [m.file, m.size]];
@@ -398,7 +468,7 @@ async function getVoices(ids) {
 /* ---------- Import and export ---------- */
 const MAGIC = "VSM1", enc = new TextEncoder(), dec = new TextDecoder();
 async function exportPack() {
-  const L = await vlist(); if (!L.length) return;
+  const L = (await vlist()).filter((x) => !x.k.startsWith("preview/")); if (!L.length) return;
   toast("info", "Preparing export", "Packing your model into one file.", 2500);
   const blobs = await Promise.all(L.map((x) => vget(x.k)));
   const head = enc.encode(JSON.stringify({ v: 1, app: "voiceover-studio", dtype: store.get("dtype", "q8"), files: L.map((x) => ({ p: x.k, s: x.size })) }));
@@ -431,7 +501,9 @@ $("file").onchange = async () => {
       $("pc").textContent = Math.floor(i / list.length * 100); $("bar").style.width = i / list.length * 100 + "%"; $("dlt").textContent = `Importing ${i + 1} of ${list.length}, ${f.name}`;
       try {
         if (n.endsWith(".vsm")) await unpack(f);
-        else if (n.endsWith(".onnx")) { if (!DT[n]) throw new Error(`${f.name} is not a supported Kokoro model. Use model.onnx, model_fp16.onnx or model_quantized.onnx.`); await vput("onnx/" + n, f); store.set("dtype", DT[n]); }
+        else if (/^piper_phonemize\.(js|wasm|data)$/.test(n)) await vput("piper/rt." + n.split(".").pop(), f);
+        else if (n.endsWith(".onnx.json")) await vput("piper/" + f.name.replace(/\.onnx\.json$/i, "") + ".json", f);
+        else if (n.endsWith(".onnx")) { if (DT[n]) { await vput("onnx/" + n, f); store.set("dtype", DT[n]); } else await vput("piper/" + f.name.replace(/\.onnx$/i, "") + ".onnx", f); }
         else if (/^[ab][mf]_\w+\.bin$/.test(n)) await vput("voices/" + n, f);
         else if (CORE.includes(n)) await vput(n, f);
         else throw new Error(`${f.name} is not a model, voice or config file.`);
@@ -439,7 +511,7 @@ $("file").onchange = async () => {
       } catch (e) { toast("err", "Import failed", e.message || String(e), 7000); }
     }
   } finally { dling = false; $("dlbox").hidden = true; killWorker(); await refresh(); }
-  if (ok) toast("ok", ok === 1 ? "Import complete" : `${ok} files imported`, ready ? "Your model is ready to use." : "Add the remaining model files to finish setup.");
+  if (ok) toast("ok", ok === 1 ? "Import complete" : `${ok} files imported`, ready || hv.ok.size ? "Your model is ready to use." : "Add the remaining model files to finish setup.");
 };
 $("exp").onclick = () => exportPack().catch((e) => toast("err", "Export failed", e.message || "Free up some storage and try again."));
 let delArm = 0;
@@ -451,32 +523,38 @@ $("del").onclick = async () => {
 };
 
 /* ---------- Engine worker ---------- */
-let worker = null, loadedDt = null, seq = 0, pend = null, warming = false, warmFail = false, chain = Promise.resolve();
+let worker = null, loadedDt = null, loadedHi = null, seq = 0, pend = null, warming = false, warmFail = false, chain = Promise.resolve();
 function spawn() {
   worker = new Worker("./worker.js", { type: "module" });
   worker.onmessage = (e) => { const d = e.data; if (pend && d.id === pend.id) { const p = pend; pend = null; d.t === "error" ? p.no(new Error(d.msg)) : p.ok(d); } };
   worker.onerror = (e) => { const p = pend; pend = null; killWorker(); p?.no(new Error(e.message || "The engine stopped unexpectedly.")); };
 }
 function dropPending() { const p = pend; pend = null; p?.no(new Error("cancelled")); }
-function killWorker() { worker?.terminate(); worker = null; loadedDt = null; dropPending(); setEng(); }
+function killWorker() { worker?.terminate(); worker = null; loadedDt = null; loadedHi = null; dropPending(); setEng(); }
 const ask = (msg) => new Promise((ok, no) => { if (!worker) return no(new Error("cancelled")); const id = ++seq; pend = { id, ok, no }; worker.postMessage({ ...msg, id }); });
 const serial = (fn) => { const p = chain.then(() => fn()); chain = p.catch(() => {}); return p; };
 async function ensureEngine() {
   const dt = store.get("dtype", "q8"); if (worker && loadedDt === dt) return;
-  if (worker) killWorker(); spawn();
+  if (worker && loadedDt) killWorker(); if (!worker) spawn();
   await ask({ t: "load", dtype: dt }); loadedDt = dt; setEng();
 }
 // Loads the engine in the background so the first preview or voiceover starts instantly.
 async function prewarm() {
-  if (!ready || busy || dling || warming || warmFail || (worker && loadedDt === store.get("dtype", "q8"))) return;
+  if (busy || dling || warming || warmFail) return;
+  const hi = isHi(voice);
+  if (hi ? !hv.ok.has(voice) || loadedHi === voice : !ready || (worker && loadedDt === store.get("dtype", "q8"))) return;
   warming = true; setEng();
-  try { await serial(ensureEngine); } catch (e) { if (!/cancelled/.test(e.message)) { warmFail = true; failLoad(e); } }
+  try { await serial(() => hi ? loadHi(voice) : ensureEngine()); } catch (e) { if (!/cancelled/.test(e.message)) { warmFail = true; failLoad(e); } }
   finally { warming = false; setEng(); }
 }
+async function loadHi(id) {
+  if (!worker) spawn(); await warmPhonemizer();
+  if (loadedHi !== id) { await ask({ t: "pvoice", id }); loadedHi = id; } setEng();
+}
 function setEng() {
-  const up = ready && loadedDt && !warming;
-  $("eng").className = up ? "ok" : "";
-  $("engt").textContent = dling ? "Installing" : !ready ? "No voice model installed" : warming ? "Warming up the engine" : loadedDt ? "Engine ready" + (self.crossOriginIsolated ? ", turbo on" : "") : "Model installed, engine asleep";
+  const any = ready || hv.ok.size > 0, up = isHi(voice) ? loadedHi === voice : loadedDt;
+  $("eng").className = any && up && !warming ? "ok" : "";
+  $("engt").textContent = dling ? "Installing" : !any ? "No voice model installed" : warming ? "Warming up the engine" : up ? "Engine ready" + (self.crossOriginIsolated ? ", turbo on" : "") : "Model installed, engine asleep";
 }
 $("eng").onclick = () => $("models").scrollIntoView({ behavior: "smooth" });
 function friendly(e) {
@@ -597,22 +675,101 @@ function fail(e) {
 function cancelRun() { cancelled = true; gs?.stage === "gen" ? dropPending() : killWorker(); toast("info", "Cancelled", "Your script is saved."); }
 $("stop").onclick = cancelRun;
 
-function render(text, vid, track) {
+const custom = () => { const m = {}; for (const l of $("dict").value.split("\n")) { const [a, ...b] = l.split("="); if (a.trim() && b.length) m[a.trim().toLowerCase()] = b.join("=").trim(); } return m; };
+const prep = (t, hi) => { const c = custom(), h = $("hing").checked && !hi; return t.replace(/[A-Za-z]+/g, (w) => { const k = w.toLowerCase(); return c[k] ?? (h ? HING[k] ?? w : w); }); };
+function tally(track, i, len) {
+  if (!track) return; const dt = (Date.now() - track.c0) / 1000;
+  if (dt > 0.5) { track.cps = Math.min(track.max || 40, Math.max(0.3, 0.5 * track.cps + 0.5 * len / dt)); store.set(track.key || "cps", track.cps.toFixed(2)); }
+  track.done += len; track.cur = i + 1; track.c0 = Date.now();
+}
+/* ---------- Script plan: pauses and emotions ---------- */
+// Emotion is simulated: sp = speaking speed, pt = pitch, vol = loudness, bass = warmth, gap = how long pauses last.
+const EMO = {
+  normal: { sp: 1, pt: 1, vol: 1, bass: 0, gap: 1 }, happy: { sp: 1.06, pt: 1.03, vol: 1.05, bass: -1, gap: 0.9 },
+  excited: { sp: 1.14, pt: 1.05, vol: 1.12, bass: -1, gap: 0.7 }, calm: { sp: 0.9, pt: 0.98, vol: 0.88, bass: 1, gap: 1.3 },
+  sad: { sp: 0.84, pt: 0.94, vol: 0.8, bass: 1, gap: 1.5 }, serious: { sp: 0.9, pt: 0.92, vol: 1, bass: 3, gap: 1.3 },
+  angry: { sp: 1.08, pt: 0.96, vol: 1.15, bass: 2, gap: 0.8 },
+};
+const TAGRE = /\[\s*(\/?)\s*(pause|normal|happy|excited|calm|sad|serious|angry)(?:\s+([\d.]+)\s*(ms|s)?)?\s*\]/gi;
+function buildPlan(text, base) {
+  const plan = []; let emo = base, last = 0;
+  const addText = (seg) => {
+    const ps = seg.split(/\n+/), endsNl = /\n\s*$/.test(seg);
+    ps.forEach((p, i) => { if (p.trim()) plan.push({ t: "text", text: p.trim(), emo, para: i < ps.length - 1 || endsNl }); });
+  };
+  for (const m of text.matchAll(TAGRE)) {
+    addText(text.slice(last, m.index)); last = m.index + m[0].length;
+    const name = m[2].toLowerCase();
+    if (name === "pause") { const v = parseFloat(m[3]); plan.push({ t: "pause", s: Math.min(8, Math.max(0.05, isNaN(v) ? 0.8 : (m[4] || "s").toLowerCase() === "ms" ? v / 1000 : v)) }); }
+    else emo = name === "normal" ? "normal" : m[1] ? base : name;
+  }
+  addText(text.slice(last)); return plan;
+}
+function splitSent(t, max = 120) {
+  const out = [];
+  for (const s of t.replace(/\s+/g, " ").match(/[^.!?।]+[.!?।]*/g) || []) {
+    let cur = ""; const parts = [];
+    for (const w of s.trim().split(" ")) { if (cur && (cur + " " + w).length > max) { parts.push(cur); cur = w; } else cur += (cur ? " " : "") + w; }
+    if (cur) parts.push(cur);
+    parts.forEach((p, i) => { if (/[\p{L}\p{N}]/u.test(p)) out.push({ s: p, cont: i < parts.length - 1 }); });
+  }
+  return out;
+}
+function makeUnits(plan, tr, hi) {
+  const out = [];
+  for (const it of plan) {
+    if (it.t === "pause") { out.push({ pause: it.s }); continue; }
+    let body = tr(it.text);
+    if (!hi && (it.emo === "excited" || it.emo === "angry")) body = body.replace(/(?<![.\d])\.(?=\s|$)/g, "!");
+    const ss = splitSent(body); ss.forEach((x, i) => out.push({ text: x.s, emo: it.emo, cont: x.cont, end: i === ss.length - 1, para: it.para }));
+  }
+  return out;
+}
+const gapOf = (u) => (u.cont ? 0.04 : u.end && u.para ? +$("ppause").value : +$("spause").value) * EMO[u.emo].gap;
+async function build(units, sr, rate, bass) {
+  const parts = [], raws = [];
+  for (let k = 0; k < units.length; k++) {
+    const u = units[k];
+    if (u.pause) { parts.push(new Float32Array(Math.round(u.pause * sr))); continue; }
+    const e = EMO[u.emo], f = await polish(u.raw, sr, rate * e.pt, bass + e.bass);
+    if (e.vol !== 1) for (let j = 0; j < f.length; j++) f[j] *= e.vol;
+    parts.push(f); raws.push(u.raw); if (k < units.length - 1) parts.push(new Float32Array(Math.round(gapOf(u) * sr)));
+  }
+  const cat = (arr) => { const o = new Float32Array(arr.reduce((n, c) => n + c.length, 0)); let p = 0; for (const c of arr) { o.set(c, p); p += c.length; } return o; };
+  return { fin: cat(parts), sr, raw: cat(raws) };
+}
+const render = (plan, vid, track, opts = {}) => isHi(vid) ? renderHi(plan, vid, track, opts) : renderK(plan, vid, track, opts);
+const emoSpeed = (e, speed, rate, opts) => opts.neutral ? 1 : speed * e.sp / (rate * e.pt);
+function renderHi(plan, vid, track, opts) {
+  return serial(async () => {
+    const cfg = JSON.parse(await (await vget(`piper/${vid}.json`)).text()), lang = cfg.espeak?.voice || "hi", hind = lang.startsWith("hi");
+    await loadHi(vid); if (cancelled) throw new Error("cancelled");
+    const rate = +$("deep").value, speed = +$("speed").value, bass = +$("bass").value;
+    const units = makeUnits(plan, (x) => hind ? toDevanagari(prep(x, true)) : prep(x, true), true), tu = units.filter((u) => u.text);
+    if (!tu.length) throw new Error("There is no speakable text in the script.");
+    const lines = await phonemize(tu.map((u) => u.text), lang); if (cancelled) throw new Error("cancelled");
+    const same = lines.length === tu.length, A = same ? tu : lines.map(() => ({ emo: "normal", end: true, para: false })), U = same ? units : A;
+    if (track) { track.stage = "gen"; track.lens = lines.map((l) => l.length); track.n = lines.length; track.total = track.lens.reduce((a, b) => a + b, 0) || 1; track.c0 = Date.now(); track.cps = +store.get("cpsh", 60) || 60; track.key = "cpsh"; track.max = 4000; }
+    let sr = 22050;
+    for (let i = 0; i < A.length; i++) {
+      const d = await ask({ t: "psay", voice: vid, ids: lines[i], speed: emoSpeed(EMO[A[i].emo], speed, rate, opts) });
+      sr = d.sr; A[i].raw = d.audio; tally(track, i, lines[i].length);
+    }
+    return build(U, sr, rate, bass);
+  });
+}
+function renderK(plan, vid, track, opts = {}) {
   return serial(async () => {
     await ensureEngine(); if (cancelled) throw new Error("cancelled");
-    const rate = +$("deep").value, speed = +$("speed").value, bass = +$("bass").value, chunks = splitText(text), pcm = []; let sr = 24000;
-    if (track) { track.stage = "gen"; track.lens = chunks.map((c) => c.length); track.n = chunks.length; track.total = track.lens.reduce((a, b) => a + b, 0) || 1; track.c0 = Date.now(); }
-    for (let i = 0; i < chunks.length; i++) {
-      const d = await ask({ t: "say", text: chunks[i], voice: vid, speed: speed / rate });
-      sr = d.sr; pcm.push(d.audio, new Float32Array(Math.floor(sr * 0.12)));
-      if (track) {
-        const dt = (Date.now() - track.c0) / 1000;
-        if (dt > 0.5) { track.cps = Math.min(40, Math.max(0.3, 0.5 * track.cps + 0.5 * chunks[i].length / dt)); store.set("cps", track.cps.toFixed(2)); }
-        track.done += chunks[i].length; track.cur = i + 1; track.c0 = Date.now();
-      }
+    const rate = +$("deep").value, speed = +$("speed").value, bass = +$("bass").value;
+    const units = makeUnits(plan, (x) => prep(x, false), false), tu = units.filter((u) => u.text); let sr = 24000;
+    if (!tu.length) throw new Error("There is no speakable text in the script.");
+    if (track) { track.stage = "gen"; track.lens = tu.map((u) => u.text.length); track.n = tu.length; track.total = track.lens.reduce((a, b) => a + b, 0) || 1; track.c0 = Date.now(); }
+    for (let i = 0; i < tu.length; i++) {
+      const d = await ask({ t: "say", text: tu[i].text, voice: vid, speed: emoSpeed(EMO[tu[i].emo], speed, rate, opts) });
+      sr = d.sr; tu[i].raw = d.audio; tally(track, i, tu[i].text.length);
     }
-    const all = new Float32Array(pcm.reduce((n, c) => n + c.length, 0)); let o = 0; for (const c of pcm) { all.set(c, o); o += c.length; }
-    return { fin: await polish(all, sr, rate, bass), sr };
+    return build(units, sr, rate, bass);
   });
 }
 
@@ -620,12 +777,10 @@ $("go").onclick = async () => {
   if (busy) return;
   let text = $("text").value.trim();
   if (!text) return toast("info", "Script is empty", "Write or paste your script, then generate.");
-  await refresh(); if (!ready) return toast("info", "Voice model required", "Download or import a model in the Voice model section.");
-  if (!have.has(voice)) return toast("info", "Voice not installed", "Download this voice from the Voice section first.");
+  await refresh(); const why = need(voice); if (why) return toast("info", "Voice not ready", why);
   warmFail = false; askNotify(); begin("Starting engine");
   try {
-    if ($("hing").checked) text = hinglish(text);
-    const { fin, sr } = await render(text, voice, gs);
+    const { fin, sr } = await render(buildPlan(text, emoBase), voice, gs);
     const url = URL.createObjectURL(toWav(fin, sr)), dur = fmtT(fin.length / sr);
     if (au.dataset.url) URL.revokeObjectURL(au.dataset.url);
     au.dataset.url = url; au.src = url; const name = vname(voice);
@@ -638,23 +793,59 @@ $("go").onclick = async () => {
   finally { if (busy) end(); }
 };
 
+const PV_TEXT = "Hello, this is how I sound.", PV_HI = "नमस्ते, मैं इस तरह सुनाई देता हूँ।";
+function need(id) {
+  if (isHi(id)) return hv.ok.has(id) ? "" : "Download this Hindi voice from the Voice section first.";
+  return !ready ? "Download or import a voice model in the Voice model section." : have.has(id) ? "" : "Download this voice from the Voice section first.";
+}
+// The raw sample for each voice is rendered once and kept in the vault. Later previews only re-apply your tuning, which takes under a second.
 async function preview(id) {
   if (pvState[id] === "Stop") { pvAudio?.pause(); return; }
   if (busy) return toast("info", "Engine is busy", "Wait for the current task to finish.");
-  await refresh(); if (!ready) return toast("info", "Voice model required", "Download or import a model first.");
+  await refresh(); const why = need(id); if (why) return toast("info", "Voice not ready", why);
   au.pause(); pvAudio?.pause();
-  const key = [id, $("deep").value, $("speed").value, $("bass").value].join("|");
+  const rate = +$("deep").value, bass = +$("bass").value, key = [id, rate, bass].join("|");
   if (!pvCache[key]) {
-    warmFail = false; begin("Preparing preview"); pvState[id] = "Loading"; drawVoices();
+    pvState[id] = "Loading"; drawVoices();
     try {
-      const { fin, sr } = await render("Hello, this is how I sound.", id, gs);
+      const saved = await vget("preview/" + id); let fin, sr;
+      if (saved) { const f = new Float32Array(await saved.arrayBuffer()); sr = f[0]; fin = await polish(f.subarray(1), sr, rate, bass); }
+      else {
+        warmFail = false; begin("Preparing preview");
+        try {
+          const r = await render([{ t: "text", text: isHi(id) ? PV_HI : PV_TEXT, emo: "normal", para: false }], id, gs, { neutral: true }); fin = r.fin; sr = r.sr;
+          const f = new Float32Array(r.raw.length + 1); f[0] = sr; f.set(r.raw, 1); await vput("preview/" + id, new Blob([f]));
+        } finally { end(); }
+      }
       pvCache[key] = URL.createObjectURL(toWav(fin, sr));
     } catch (e) { fail(e); }
-    pvState[id] = ""; end(); drawVoices(); if (!pvCache[key]) return;
+    pvState[id] = ""; drawVoices(); if (!pvCache[key]) return;
   }
   const a = pvAudio = new Audio(pvCache[key]); pvState[id] = "Stop"; drawVoices();
   a.onended = a.onpause = () => { pvState[id] = ""; drawVoices(); }; a.play().catch(() => {});
 }
+
+let emoBase = store.get("emo", "normal");
+function drawEmos() {
+  const box = $("emos"); box.innerHTML = "";
+  for (const k of Object.keys(EMO)) {
+    const c = document.createElement("button"); c.className = "chip" + (k === emoBase ? " on" : ""); c.textContent = k[0].toUpperCase() + k.slice(1);
+    c.onclick = () => { emoBase = k; store.set("emo", k); drawEmos(); }; box.appendChild(c);
+  }
+}
+function insertTag(tag) {
+  const ta = $("text"), a = ta.selectionStart ?? ta.value.length, b = ta.selectionEnd ?? a, pre = a && !/\s$/.test(ta.value.slice(0, a)) ? " " : "";
+  ta.setRangeText(pre + tag + " ", a, b, "end"); ta.dispatchEvent(new Event("input"));
+}
+for (const [n, tag] of [["Pause", "[pause 1s]"], ["Long pause", "[pause 2s]"], ...Object.keys(EMO).map((k) => [k[0].toUpperCase() + k.slice(1), `[${k}]`])]) {
+  const c = document.createElement("button"); c.className = "chip"; c.textContent = n; c.onclick = () => insertTag(tag); $("tags").appendChild(c);
+}
+drawEmos();
+$("dreset").onclick = () => {
+  emoBase = "normal"; store.set("emo", "normal"); drawEmos();
+  for (const [id, v] of [["spause", 0.2], ["ppause", 0.8]]) { $(id).value = v; $(id).dispatchEvent(new Event("input")); }
+  toast("ok", "Delivery reset", "Emotion and pauses are back to default.");
+};
 
 // Turbo mode: the service worker adds the headers that unlock multi-threaded WASM. It turns itself off if the engine cannot start.
 $("turbo").checked = store.get("turbo", "0") === "1";
