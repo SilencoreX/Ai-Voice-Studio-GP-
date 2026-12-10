@@ -58,7 +58,9 @@ self.onmessage = async ({ data: d }) => {
       const { audio, sr } = await psay(d.ids, d.speed, d.sid);
       post({ t: "audio", id: d.id, sr, audio }, [audio.buffer]);
     } else if (d.t === "say") {
-      const a = await tts.generate(d.text, { voice: d.voice, speed: d.speed });
+      const o = { voice: d.voice, speed: d.speed };
+      // Hindi arrives as phonemes: the library's own text step only reads English.
+      const a = d.ipa ? await tts.generate_from_ids(tts.tokenizer(d.ipa, { truncation: true }).input_ids, o) : await tts.generate(d.text, o);
       const audio = a.audio.slice();
       post({ t: "audio", id: d.id, sr: a.sampling_rate, audio }, [audio.buffer]);
     }
