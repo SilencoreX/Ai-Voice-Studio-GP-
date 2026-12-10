@@ -331,7 +331,15 @@ const HV = [
 ];
 const RTJOBS = [["js", 2e5], ["wasm", 5e5], ["data", 18e6]].map(([e, n]) => [`piper/rt.${e}`, n, RTB.map((b) => `${b}.${e}`)]);
 const hv = { ok: new Set(), all: new Set(), rt: false };
-const isHi = (id) => HV.some((v) => v.id === id) || hv.all.has(id);
+// Hindi voices of the main (Kokoro) model: smoother than the Piper ones and only 0.5 MB each.
+const KH = [
+  { id: "hm_omega", name: "Omega", g: "m" }, { id: "hm_psi", name: "Psi", g: "m" },
+  { id: "hf_alpha", name: "Alpha", g: "f" }, { id: "hf_beta", name: "Beta", g: "f" },
+];
+const isKH = (id) => KH.some((v) => v.id === id);
+const isPiper = (id) => HV.some((v) => v.id === id) || hv.all.has(id);
+const isHi = (id) => isPiper(id) || isKH(id);
+const khOn = (id) => have.has(id) && hv.rt;
 let convBackup = null;
 function syncConv() {
   $("conv").hidden = !(isHi(voice) && (hasLatin($("text").value) || convBackup !== null));
@@ -352,7 +360,8 @@ function drawVoices() {
     if (on) {
       const dot = document.createElement("u"); dot.setAttribute("aria-hidden", "true"); sel.setAttribute("aria-pressed", id === voice);
       a.append(act(mini(pvState[id] || "Preview", () => preview(id)), pvState[id] || "Preview"), dot);
-      r.querySelector(".vsel").onclick = () => { voice = id; store.set("voice", id); drawVoices(); setTimeout(prewarm, 300); };
+      // The whole row selects, circle included; Preview keeps its own action.
+      r.onclick = (e) => { if (e.target.closest(".mini")) return; voice = id; store.set("voice", id); drawVoices(); setTimeout(prewarm, 300); };
     } else {
       const g = act(mini(vq.has(id) ? "0%" : label, get), label); if (vq.has(id)) g.dataset.busy = 1; g.disabled = dling; a.append(g);
       sel.onclick = get; sel.tabIndex = -1;
@@ -363,6 +372,7 @@ function drawVoices() {
   ids.sort((a, b) => have.has(b) - have.has(a));
   for (const id of ids) add(id, vname(id), META[id] || KIND[id.slice(0, 2)] || "Imported voice", have.has(id), "Download", () => getVoices([id]));
   head("Hindi and Hinglish");
+  for (const v of KH.filter((v) => v.g === gch)) add(v.id, v.name, "Hindi, smoother (main model)", khOn(v.id), `Download ${MB(522e3 + (hv.rt ? 0 : 19e6))} MB`, () => getKH(v.id));
   const extra = [...hv.all].filter((i) => !HV.some((v) => v.id === i)).map((i) => ({ id: i, name: (i.split("-")[1] || i).replace(/^./, (c) => c.toUpperCase()), note: "Imported Piper voice", size: 0 }));
   for (const v of [...HV, ...extra].filter((v) => !v.g || v.g === gch).sort((a, b) => hv.ok.has(b.id) - hv.ok.has(a.id))) add(v.id, v.name, v.note, hv.ok.has(v.id), `Download ${MB(v.size + (hv.rt ? 0 : 19e6))} MB`, () => getHindi(v.id));
   $("vall").hidden = dling || pool.every((i) => have.has(i)); $("vall").textContent = `Download all ${vg} voices`; refocus(); syncConv();
@@ -522,6 +532,12 @@ async function getHindi(id) {
   if (ok) { voice = id; store.set("voice", id); toast("ok", `${v?.name || "Voice"} installed`, "Saved on this phone. Convert Roman text to Devanagari for the clearest Hindi."); }
   await refresh();
 }
+async function getKH(id) {
+  if (dling) return; vq = new Set([id]); drawVoices();
+  const ok = await install([...(hv.rt ? [] : RTJOBS), [`voices/${id}.bin`, 522e3]], true); vq = new Set();
+  if (ok) { voice = id; store.set("voice", id); toast("ok", "Hindi voice installed", ready ? "Write in Hindi and generate." : "Now install a voice model in the Voice model section."); }
+  await refresh();
+}
 async function installModel(m) {
   const jobs = [["config.json", 2e3], ["tokenizer.json", 3e3], ["tokenizer_config.json", 1e3], ...VC.slice(0, 4).map((v) => [`voices/${v}.bin`, 522e3]), [m.file, m.size]];
   const ok = await install(jobs, true); if (!ok) return refresh();
@@ -575,7 +591,7 @@ $("file").onchange = async () => {
         else if (/^piper_phonemize\.(js|wasm|data)$/.test(n)) await vput("piper/rt." + n.split(".").pop(), f);
         else if (n.endsWith(".onnx.json")) await vput("piper/" + f.name.replace(/\.onnx\.json$/i, "") + ".json", f);
         else if (n.endsWith(".onnx")) { if (DT[n]) { await vput("onnx/" + n, f); store.set("dtype", DT[n]); } else await vput("piper/" + f.name.replace(/\.onnx$/i, "") + ".onnx", f); }
-        else if (/^[ab][mf]_\w+\.bin$/.test(n)) await vput("voices/" + n, f);
+        else if (/^[abh][mf]_\w+\.bin$/.test(n)) await vput("voices/" + n, f);
         else if (CORE.includes(n)) await vput(n, f);
         else throw new Error(`${f.name} is not a model, voice or config file.`);
         ok++;
@@ -617,7 +633,7 @@ async function ensureEngine() {
 // Loads the engine in the background so the first preview or voiceover starts instantly.
 async function prewarm() {
   if (busy || dling || warming || warmFail) return;
-  const hi = isHi(voice);
+  const hi = isPiper(voice);
   if (hi ? !hv.ok.has(voice) || loadedHi === voice : !ready || (worker && loadedDt === store.get("dtype", "q8"))) return;
   warming = true; setEng();
   try { await serial(() => hi ? loadHi(voice) : ensureEngine()); } catch (e) { if (!/cancelled/.test(e.message)) { warmFail = true; failLoad(e); } }
@@ -628,7 +644,7 @@ async function loadHi(id) {
   if (loadedHi !== id) { await ask({ t: "pvoice", voice: id }); loadedHi = id; } setEng();
 }
 function setEng() {
-  const any = ready || hv.ok.size > 0, up = isHi(voice) ? loadedHi === voice : loadedDt;
+  const any = ready || hv.ok.size > 0, up = isPiper(voice) ? loadedHi === voice : loadedDt;
   $("eng").className = any && up && !warming ? "ok" : "";
   $("engt").textContent = dling ? "Installing" : !any ? "No voice model installed" : warming ? "Warming up the engine" : up ? "Engine ready" + (self.crossOriginIsolated ? ", turbo on" : "") : "Model installed, engine asleep";
 }
@@ -819,7 +835,9 @@ async function build(units, sr, rate, bass) {
   const cat = (arr) => { const o = new Float32Array(arr.reduce((n, c) => n + c.length, 0)); let p = 0; for (const c of arr) { o.set(c, p); p += c.length; } return o; };
   return { fin: cat(parts), sr, raw: cat(raws) };
 }
-const render = (plan, vid, track, opts = {}) => isHi(vid) ? renderHi(plan, vid, track, opts) : renderK(plan, vid, track, opts);
+const render = (plan, vid, track, opts = {}) => isPiper(vid) ? renderHi(plan, vid, track, opts) : renderK(plan, vid, track, opts);
+// Kokoro writes the Hindi sounds "ch" and "j" as single symbols.
+const toKokoro = (p) => p.join("").replaceAll("t\u0283", "\u02a7").replaceAll("d\u0292", "\u02a4");
 const emoSpeed = (e, speed, rate, opts) => opts.neutral ? 1 : speed * e.sp / (rate * e.pt);
 function renderHi(plan, vid, track, opts) {
   return serial(async () => {
@@ -843,11 +861,17 @@ function renderK(plan, vid, track, opts = {}) {
   return serial(async () => {
     await ensureEngine(); if (cancelled) throw new Error("cancelled");
     const rate = +$("deep").value, speed = +$("speed").value, bass = +$("bass").value;
-    const units = makeUnits(plan, (x) => prep(x, false), false), tu = units.filter((u) => u.text); let sr = 24000;
+    const hi = isKH(vid), tr = hi ? (x) => toDevanagari(prep(x, true)) : (x) => prep(x, false);
+    const units = makeUnits(plan, tr, hi), tu = units.filter((u) => u.text); let sr = 24000;
     if (!tu.length) throw new Error("There is no speakable text in the script.");
+    let ipa = null;
+    if (hi) {
+      await warmPhonemizer(); ipa = (await phonemize(tu.map((u) => u.text), "hi", "phonemes")).map(toKokoro);
+      if (ipa.length !== tu.length) throw new Error("The text could not be converted to speech sounds.");
+    }
     if (track) { track.stage = "gen"; track.lens = tu.map((u) => u.text.length); track.n = tu.length; track.total = track.lens.reduce((a, b) => a + b, 0) || 1; track.c0 = Date.now(); }
     for (let i = 0; i < tu.length; i++) {
-      const d = await ask({ t: "say", text: tu[i].text, voice: vid, speed: emoSpeed(EMO[tu[i].emo], speed, rate, opts) });
+      const d = await ask({ t: "say", text: tu[i].text, ipa: ipa?.[i], voice: vid, speed: emoSpeed(EMO[tu[i].emo], speed, rate, opts) });
       sr = d.sr; tu[i].raw = d.audio; tally(track, i, tu[i].text.length);
     }
     return build(units, sr, rate, bass);
@@ -876,7 +900,8 @@ $("go").onclick = async () => {
 
 const PV_TEXT = "Hello, this is how I sound.", PV_HI = "नमस्ते, मैं इस तरह सुनाई देता हूँ।";
 function need(id) {
-  if (isHi(id)) return hv.ok.has(id) ? "" : "Download this Hindi voice from the Voice section first.";
+  if (isKH(id)) return !ready ? "Install a voice model in the Voice model section first." : khOn(id) ? "" : "Download this Hindi voice from the Voice section first.";
+  if (isPiper(id)) return hv.ok.has(id) ? "" : "Download this Hindi voice from the Voice section first.";
   return !ready ? "Download or import a voice model in the Voice model section." : have.has(id) ? "" : "Download this voice from the Voice section first.";
 }
 // The raw sample for each voice is rendered once and kept in the vault. Later previews only re-apply your tuning, which takes under a second.
@@ -1016,7 +1041,7 @@ async function engineCheck() {
     t0 = performance.now();
     try { await within(ask({ t: "load", dtype: dt }), 240000, "Loading the model"); loadedDt = dt; log(true, `model loaded, ${(ms(t0) / 1000).toFixed(1)} s`); }
     catch (e) { log(false, `model: ${e.message}${e.detail ? " | " + e.detail : ""}`); return note("The model files could not be read. Delete the model and download or import it again."); }
-    const v = [...have][0]; if (!v) return note("No voice installed.");
+    const v = [...have].find((i) => !isKH(i)); if (!v) return note("No voice installed.");
     t0 = performance.now();
     try { const d = await within(ask({ t: "say", text: "Hello there, this is a test.", voice: v, speed: 1 }), 240000, "The voice test"); log(true, `voice test done, ${(ms(t0) / 1000).toFixed(1)} s for ${(d.audio.length / d.sr).toFixed(1)} s of audio`); }
     catch (e) { log(false, `voice test: ${e.message}${e.detail ? " | " + e.detail : ""}`); }
