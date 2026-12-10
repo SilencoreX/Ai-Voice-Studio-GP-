@@ -9,10 +9,10 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>SilencoreX</title>
 <style>
-:root{--bg:#F3F3F0;--paper:#FBFBF9;--ink:#000;--mut:rgba(0,0,0,.56);--line:rgba(0,0,0,.14);--ease:cubic-bezier(.22,1,.36,1);
+:root{--bg:#F3F3F0;--paper:#FBFBF9;--ink:#000;--mut:rgba(0,0,0,.56);--line:rgba(0,0,0,.14);--edge:rgba(0,0,0,.48);--ease:cubic-bezier(.22,1,.36,1);
   --sans:ui-sans-serif,-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{background:var(--bg)}
+html{background:var(--bg);scroll-padding:16px 0 calc(110px + env(safe-area-inset-bottom))}
 body{margin:0;color:var(--ink);font:15px/1.5 var(--sans);padding:max(20px,env(safe-area-inset-top)) 20px calc(118px + env(safe-area-inset-bottom))}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 :focus-visible{outline:2px solid var(--ink);outline-offset:3px}
@@ -26,13 +26,14 @@ h1{font:700 clamp(32px,9.5vw,44px)/1 var(--sans);letter-spacing:-.04em;margin:0 
 #eng.ok i{background:var(--ink)}
 .sec{padding:24px 0;border-top:1px solid var(--line)}
 .sec h2{font:600 15px/1.2 var(--sans);margin:0 0 14px;display:flex;justify-content:space-between;align-items:baseline}
+.sec .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.sec .hd h2{margin:0}
 .sec h2 span{font-weight:400;color:var(--mut);font-size:13px}
 .note{margin:0 0 14px;color:var(--mut);font-size:14px}
 .row{display:flex;gap:10px;flex-wrap:wrap}
-.btn{padding:12px 20px;border-radius:99px;font-weight:600;font-size:14.5px;border:1.5px solid var(--ink);transition:transform .2s var(--ease),opacity .2s}
+.btn{min-height:44px;padding:11px 20px;border-radius:99px;font-weight:600;font-size:14.5px;border:1.5px solid var(--ink);transition:transform .2s var(--ease),opacity .2s}
 .btn:active{transform:scale(.97)}.btn:disabled{opacity:.35;pointer-events:none}
 .btn.pri{background:var(--ink);color:var(--bg)}
-.btn.txt{border-color:transparent;color:var(--mut);padding-inline:10px}
+.btn.txt{border-color:transparent;color:var(--mut);padding-inline:0;margin-right:12px}
 .btn[hidden]{display:none}
 /* model manager */
 .big{font:700 56px/1 var(--sans);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
@@ -40,49 +41,49 @@ h1{font:700 clamp(32px,9.5vw,44px)/1 var(--sans);letter-spacing:-.04em;margin:0 
 .bar{height:4px;background:var(--line);border-radius:4px;overflow:hidden;margin:12px 0 8px}
 .bar i{display:block;height:100%;width:0;background:var(--ink);transition:width .2s linear}
 /* script */
-textarea{width:100%;min-height:210px;resize:vertical;border-radius:16px;padding:16px;color:var(--ink);font:16px/1.65 var(--sans);background:var(--paper);border:1px solid var(--line);outline:none;transition:border-color .2s}
-textarea:focus,textarea:focus-visible{border-color:var(--ink);outline:none}
+textarea{width:100%;min-height:210px;resize:vertical;border-radius:16px;padding:16px;color:var(--ink);font:16px/1.65 var(--sans);background:var(--paper);border:1px solid var(--edge);transition:border-color .2s}
+textarea:focus{border-color:var(--ink)}
 textarea::placeholder{color:var(--mut)}
 .meta{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:13px;color:var(--mut);gap:12px;flex-wrap:wrap}
 .meta span+span{margin-left:12px}
-.sw{display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none;color:var(--ink)}
+.sw{min-height:44px;display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none;color:var(--ink)}
 .sw input{position:absolute;opacity:0;pointer-events:none}
 .sw s{width:40px;height:24px;border-radius:99px;border:1.5px solid var(--ink);position:relative;transition:background .25s}
 .sw s::after{content:"";position:absolute;top:3px;left:3px;width:15px;height:15px;border-radius:50%;background:var(--ink);transition:transform .25s var(--ease),background .25s}
 .sw input:checked+s{background:var(--ink)}
 .sw input:checked+s::after{transform:translateX(16px);background:var(--bg)}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
-.chip{padding:8px 15px;border-radius:99px;border:1.5px solid var(--ink);font-size:13.5px;font-weight:600;transition:background .2s,color .2s}
+.chip{min-height:44px;padding:8px 15px;border-radius:99px;border:1.5px solid var(--ink);font-size:13.5px;font-weight:600;transition:background .2s,color .2s}
 .chip.on{background:var(--ink);color:var(--bg)}
-.lnk{font-size:13px;font-weight:500;color:var(--mut);padding:2px 0;text-decoration:underline;text-underline-offset:3px}
-.tags{display:flex;gap:8px;overflow-x:auto;margin-top:12px;padding-bottom:2px;scrollbar-width:none}.tags::-webkit-scrollbar{display:none}
+.lnk{min-height:44px;font-size:13px;font-weight:500;color:var(--mut);padding:2px 0;text-decoration:underline;text-underline-offset:3px}
+.tags{display:flex;gap:8px;overflow-x:auto;margin-top:8px;padding:4px;scrollbar-width:none}.tags::-webkit-scrollbar{display:none}
 .tags .chip{flex:none;padding:6px 13px;font-size:13px}
 .rep{margin:10px 0 0;padding:14px;border-radius:12px;background:var(--paper);border:1px solid var(--line);font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;word-break:break-word}
-#aiwrap>summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:baseline;font:600 15px/1.2 var(--sans)}#aiwrap>summary::-webkit-details-marker{display:none}
+#aiwrap>summary{min-height:44px;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;font:600 15px/1.2 var(--sans)}#aiwrap>summary::-webkit-details-marker{display:none}
 #aiwrap>summary .m{font-weight:400;color:var(--mut);font-size:13px}#aiwrap>summary .m::after{content:"  +"}#aiwrap[open]>summary .m::after{content:"  \2212"}
 .x{font-weight:300;letter-spacing:-.02em}.brand{margin:-2px 0 10px;color:var(--mut);font-size:14px}
-.in{display:block;width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--paper);font:15px var(--sans);color:var(--ink);outline:none;margin-top:10px}
+.in{display:block;width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--edge);background:var(--paper);font:15px var(--sans);color:var(--ink);margin-top:10px;min-height:44px}
 .in:focus{border-color:var(--ink)}
 #aip{min-height:96px;font-size:15px}
 .ai-opts{display:flex;flex-direction:column;gap:12px;margin:14px 0}
 .guide p{margin:10px 0;font-size:14px;color:var(--mut)}.guide b{color:var(--ink)}.guide .btn{margin-top:4px}
 .tb{margin-top:20px;align-items:flex-start}.tb small{display:block;color:var(--mut);font-size:13px;margin-top:1px}
 .sw input:focus-visible+s{outline:2px solid var(--ink);outline-offset:3px}
-.fix{margin-top:16px}.fix summary{cursor:pointer;font-weight:600;font-size:14px;list-style:none}.fix summary::-webkit-details-marker{display:none}
+.fix{margin-top:4px}.fix summary{line-height:44px;cursor:pointer;font-weight:600;font-size:14px;list-style:none}.fix summary::-webkit-details-marker{display:none}
 .fix summary::after{content:"  +";color:var(--mut)}.fix[open] summary::after{content:"  \2212"}
 .fix .note{margin-top:8px}.fix textarea{min-height:96px;font-size:14.5px;line-height:1.5}
 /* voices and models */
 .vrow{display:flex;align-items:center;gap:10px;padding:13px 0;border-top:1px solid var(--line)}
 .vrow:first-child,.grp+.vrow{border-top:0}
 .grp{margin:20px 0 2px;font-size:13px;font-weight:600;color:var(--mut)}.grp:first-child{margin-top:0}
-.vsel{flex:1;min-width:0;text-align:left;display:block;padding:2px 0}
+.vsel{flex:1;min-width:0;min-height:44px;text-align:left;display:block;padding:2px 0}
 .vsel b{font-weight:500;font-size:17px;display:block}
 .vsel small{color:var(--mut);font-size:13px}
 .acts{display:flex;align-items:center;gap:10px;flex:none}
 .acts u{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--ink);position:relative}
 .vrow.on .vsel b{font-weight:700}
 .vrow.on u::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--ink)}
-.mini{padding:8px 14px;border-radius:99px;border:1.5px solid var(--ink);font-size:13px;font-weight:600;min-width:76px;font-variant-numeric:tabular-nums}
+.mini{min-height:44px;padding:8px 14px;border-radius:99px;border:1.5px solid var(--ink);font-size:13px;font-weight:600;min-width:76px;font-variant-numeric:tabular-nums}
 .mini:disabled{opacity:.35}
 .tag{font-size:13px;font-weight:700;min-width:76px;text-align:center}
 #mlist{margin-bottom:6px}
@@ -91,7 +92,7 @@ textarea::placeholder{color:var(--mut)}
 .sl{margin-bottom:8px}.sl:last-child{margin:0}
 .sl .r{display:flex;justify-content:space-between;font-size:14px}
 .sl .r b{font-weight:600;font-variant-numeric:tabular-nums}
-input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:32px;background:transparent;margin:0;outline:none}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;margin:0}
 input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:3px;background:linear-gradient(90deg,var(--ink) var(--p,50%),var(--line) var(--p,50%))}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-9.5px;border-radius:50%;background:var(--ink);border:3px solid var(--bg);box-shadow:0 0 0 1px var(--ink)}
 input[type=range]::-moz-range-track{height:3px;border-radius:3px;background:var(--line)}
@@ -118,7 +119,8 @@ canvas{width:100%;height:92px;display:block}
 .dock.run .run{display:block;background:var(--ink);color:var(--bg);border-radius:28px;padding:16px 20px 18px;animation:up .45s var(--ease)}
 @keyframes up{from{transform:translateY(28px);opacity:0}}
 .rt{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:600}
-#stop{border:1.5px solid rgba(243,243,240,.5);color:var(--bg);border-radius:99px;padding:7px 16px;font-weight:600;font-size:13.5px}
+#stop{min-height:44px;border:1.5px solid rgba(243,243,240,.5);color:var(--bg);border-radius:99px;padding:7px 16px;font-weight:600;font-size:13.5px}
+#stop:focus-visible{outline-color:var(--bg)}
 .rp{display:flex;align-items:baseline;margin:8px 0 12px;font-variant-numeric:tabular-nums}
 .rp b{font:700 64px/1 var(--sans);letter-spacing:-.05em}
 .rp small{font-size:26px;font-weight:600;margin-left:3px;opacity:.7}
@@ -136,6 +138,9 @@ body.run{padding-bottom:calc(250px + env(safe-area-inset-bottom))}
 .toast.ok i::before{content:"\2713"}.toast.err i::before{content:"!"}.toast.info i::before{content:"i"}
 .toast b{display:block;font-weight:650;font-size:14.5px}
 .toast span{display:block;font-size:13.5px;opacity:.72;margin-top:1px}
+#eng{min-height:44px}#ver{order:10}
+@media (hover:hover){.chip:not(.on):hover,.mini:hover,.btn:not(.pri):hover{background:rgba(0,0,0,.07)}.btn.pri:hover,.go:hover,.pp:hover{opacity:.86}}
+@media (forced-colors:active){.chip.on{background:Highlight;color:HighlightText}.sw input:checked+s{background:Highlight}.sw s::after,.vrow.on u::after{background:CanvasText}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -169,7 +174,7 @@ body.run{padding-bottom:calc(250px + env(safe-area-inset-bottom))}
 
   <section class="sec" id="ai">
     <details id="aiwrap"><summary><span>AI writer</span><span class="m">Write, direct, translate</span></summary><div style="margin-top:14px">
-    <textarea id="aip" placeholder="What is the video about? Example: 60 second motivational voiceover about discipline"></textarea>
+    <textarea id="aip" aria-label="What is the video about?" placeholder="What is the video about? Example: 60 second motivational voiceover about discipline"></textarea>
     <div class="ai-opts">
       <div class="chips" id="ail" style="margin:0"></div>
       <div class="chips" id="aln" style="margin:0"></div>
@@ -183,10 +188,10 @@ body.run{padding-bottom:calc(250px + env(safe-area-inset-bottom))}
     </div>
     <details class="fix" id="aiset"><summary>AI settings</summary>
       <p class="note">Your key stays on this phone and is sent only to the provider you pick.</p>
-      <select id="aipv" class="in"><option value="anthropic">Claude (Anthropic)</option><option value="openai">OpenAI-compatible (OpenAI, OpenRouter, Groq, Perplexity)</option></select>
-      <input id="aik" type="password" class="in" placeholder="API key" autocomplete="off">
-      <input id="aim" type="text" class="in" placeholder="Model">
-      <input id="aiu" type="text" class="in" placeholder="Base URL, for example https://api.openai.com/v1" hidden>
+      <select id="aipv" aria-label="AI provider" class="in"><option value="anthropic">Claude (Anthropic)</option><option value="openai">OpenAI-compatible (OpenAI, OpenRouter, Groq, Perplexity)</option></select>
+      <input id="aik" aria-label="API key" type="password" class="in" placeholder="API key" autocomplete="off">
+      <input id="aim" aria-label="Model name" type="text" class="in" placeholder="Model">
+      <input id="aiu" aria-label="Base URL" type="text" class="in" placeholder="Base URL, for example https://api.openai.com/v1" hidden>
       <p class="note" id="aihint" style="margin-top:10px"></p>
     </details>
     </div></details>
@@ -194,7 +199,7 @@ body.run{padding-bottom:calc(250px + env(safe-area-inset-bottom))}
 
   <section class="sec">
     <h2>Script <span>English or Hinglish</span></h2>
-    <textarea id="text" placeholder="Write or paste your script here."></textarea>
+    <textarea id="text" aria-label="Script" placeholder="Write or paste your script here."></textarea>
     <div class="tags" id="tags" aria-label="Insert a pause or emotion tag"></div>
     <div class="meta">
       <div><span id="cnt">0 words</span><span id="est"></span><button class="lnk" id="conv" hidden style="margin-left:12px">Convert to Devanagari</button></div>
@@ -210,7 +215,7 @@ body.run{padding-bottom:calc(250px + env(safe-area-inset-bottom))}
     </details>
     <details class="fix"><summary>Pronunciation fixes</summary>
       <p class="note">Hear a word wrong? Respell it the way it should sound, one per line. Example: samajh = samuj</p>
-      <textarea id="dict" placeholder="samajh = samuj"></textarea>
+      <textarea id="dict" aria-label="Pronunciation fixes, one per line" placeholder="samajh = samuj"></textarea>
     </details>
   </section>
 
@@ -222,27 +227,27 @@ body.run{padding-bottom:calc(250px + env(safe-area-inset-bottom))}
   </section>
 
   <section class="sec">
-    <h2>Delivery <button class="lnk" id="dreset">Reset to default</button></h2>
+    <div class="hd"><h2>Delivery</h2><button class="lnk" id="dreset" aria-label="Reset to default: delivery">Reset to default</button></div>
     <p class="note">Set one overall emotion, or switch inside the script with tags like [excited] and [pause 1s]. Emotion is shaped with speed, pitch and volume, so keep your punctuation expressive.</p>
     <div class="chips" id="emos"></div>
-    <div class="sl"><div class="r"><span>Pause between sentences</span><b id="sdv"></b></div><input type="range" id="spause" min="0" max="1" step="0.05" value="0.2"></div>
-    <div class="sl"><div class="r"><span>Pause between paragraphs</span><b id="pdv"></b></div><input type="range" id="ppause" min="0" max="2.5" step="0.1" value="0.8"></div>
+    <div class="sl"><div class="r"><label for="spause">Pause between sentences</label><b id="sdv" aria-hidden="true"></b></div><input type="range" id="spause" min="0" max="1" step="0.05" value="0.2"></div>
+    <div class="sl"><div class="r"><label for="ppause">Pause between paragraphs</label><b id="pdv" aria-hidden="true"></b></div><input type="range" id="ppause" min="0" max="2.5" step="0.1" value="0.8"></div>
   </section>
 
   <section class="sec">
-    <h2>Tuning <button class="lnk" id="reset">Reset to default</button></h2>
+    <div class="hd"><h2>Tuning</h2><button class="lnk" id="reset" aria-label="Reset to default: tuning">Reset to default</button></div>
     <div class="chips" id="presets"></div>
     <div class="chips" id="fins" style="margin-bottom:6px"></div>
     <p class="note" id="finnote"></p>
-    <div class="sl"><div class="r"><span>Speed</span><b id="spv"></b></div><input type="range" id="speed" min="0.7" max="1.3" step="0.01" value="0.98"></div>
-    <div class="sl"><div class="r"><span>Deepness</span><b id="dpv"></b></div><input type="range" id="deep" min="0.82" max="1" step="0.01" value="0.93"></div>
-    <div class="sl"><div class="r"><span>Bass and warmth</span><b id="bsv"></b></div><input type="range" id="bass" min="0" max="9" step="1" value="5"></div>
+    <div class="sl"><div class="r"><label for="speed">Speed</label><b id="spv" aria-hidden="true"></b></div><input type="range" id="speed" min="0.7" max="1.3" step="0.01" value="0.98"></div>
+    <div class="sl"><div class="r"><label for="deep">Deepness</label><b id="dpv" aria-hidden="true"></b></div><input type="range" id="deep" min="0.82" max="1" step="0.01" value="0.93"></div>
+    <div class="sl"><div class="r"><label for="bass">Bass and warmth</label><b id="bsv" aria-hidden="true"></b></div><input type="range" id="bass" min="0" max="9" step="1" value="5"></div>
     <label class="sw tb"><input type="checkbox" id="turbo"><s></s><span>Turbo mode (experimental)<small>Uses more CPU cores. The app restarts once. It turns itself off if your phone cannot run it.</small></span></label>
   </section>
 
   <section class="sec">
     <h2>Output <span id="outCap">No voiceover yet</span></h2>
-    <canvas id="viz"></canvas>
+    <canvas id="viz" aria-hidden="true"></canvas>
     <div class="player">
       <button class="pp" id="pp" aria-label="Play" disabled></button>
       <div class="seekw">
@@ -256,12 +261,12 @@ body.run{padding-bottom:calc(250px + env(safe-area-inset-bottom))}
   <p class="brand" style="margin:28px 0 0;text-align:center" id="ver"></p>
 </main>
 
-<div class="dock" id="dock"><div>
+<div class="dock" id="dock" role="region" aria-label="Generate"><div>
   <button class="go" id="go">Generate voice</button>
   <section class="run" aria-live="off">
     <div class="rt"><span id="rl">Generating voiceover</span><button id="stop">Cancel</button></div>
     <div class="rp"><b id="rn">0</b><small id="ru">%</small></div>
-    <div class="rb" id="rb"><i id="rf"></i></div>
+    <div class="rb" id="rb" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100"><i id="rf"></i></div>
     <div class="rm"><span id="rpart"></span><span id="reta"></span></div>
   </section>
 </div></div>
@@ -286,7 +291,7 @@ function toast(kind, title, msg = "", ms = 5200) {
   el.className = "toast " + kind; el.setAttribute("role", kind === "err" ? "alert" : "status");
   el.innerHTML = "<i></i><div><b></b><span></span></div>";
   el.querySelector("b").textContent = title; el.querySelector("span").textContent = msg;
-  const box = $("toasts"); box.prepend(el); while (box.children.length > 3) box.lastChild.remove();
+  const box = $("toasts"); [...box.children].forEach((c) => { if (msg && c.querySelector("span").textContent === msg) c.remove(); }); box.prepend(el); while (box.children.length > 3) box.lastChild.remove();
   requestAnimationFrame(() => el.classList.add("in"));
   const close = () => { el.classList.remove("in"); setTimeout(() => el.remove(), 400); };
   el.onclick = close; if (ms) setTimeout(close, ms);
@@ -297,10 +302,15 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js?v=" 
 /* ---------- Voices ---------- */
 const VF = ["af_heart", "af_bella", "af_nicole", "af_sky", "af_nova", "af_sarah", "af_aoede", "af_kore", "af_jessica", "af_river", "af_alloy", "bf_emma", "bf_isabella", "bf_alice", "bf_lily"];
 let vg = store.get("vg", "male");
+function press(c, on) { c.classList.toggle("on", on); c.setAttribute("aria-pressed", on); }
+// Chips update in place: rebuilding them would drop keyboard focus.
 function chipGroup(box, opts, get, set) {
-  const draw = () => { box.innerHTML = ""; for (const [k, n] of opts) { const c = document.createElement("button"); c.className = "chip" + (k === get() ? " on" : ""); c.textContent = n; c.onclick = () => { set(k); draw(); }; box.appendChild(c); } };
+  const draw = () => opts.forEach(([k], i) => press(box.children[i], k === get()));
+  box.innerHTML = ""; for (const [k, n] of opts) { const c = document.createElement("button"); c.className = "chip"; c.textContent = n; c.onclick = () => { set(k); draw(); }; box.appendChild(c); }
   draw(); return draw;
 }
+// Rebuilt lists put focus back on the same control.
+function keepFocus(box) { const k = box.contains(document.activeElement) && document.activeElement.dataset.k; return () => k && box.querySelector(`[data-k="${CSS.escape(k)}"]`)?.focus({ preventScroll: true }); }
 const VC = ["am_michael", "am_fenrir", "am_onyx", "bm_george", "am_adam", "am_echo", "am_eric", "am_liam", "am_puck", "am_santa", "bm_daniel", "bm_fable", "bm_lewis"];
 const META = { am_michael: "Warm and deep", am_fenrir: "Bold and strong", am_onyx: "Dark and heavy", bm_george: "British and rich" };
 const KIND = { am: "American male", bm: "British male", af: "American female", bf: "British female" };
@@ -331,19 +341,21 @@ function drawVoices() {
   const pool = vg === "female" ? VF : VC, gch = vg === "female" ? "f" : "m";
   const ids = [...pool, ...[...have].filter((i) => !VC.includes(i) && !VF.includes(i) && /^[ab][mf]_\w+$/.test(i) && i[1] === gch)];
   if (!isHi(voice) && have.size && !have.has(voice)) voice = ids.find((i) => have.has(i)) || voice;
-  const box = $("voices"); box.innerHTML = "";
+  const box = $("voices"), refocus = keepFocus(box); box.innerHTML = "";
   const head = (txt) => { const h = document.createElement("p"); h.className = "grp"; h.textContent = txt; box.appendChild(h); };
   const add = (id, name, note, on, label, get) => {
     const r = document.createElement("div"); r.className = "vrow" + (on && id === voice ? " on" : "");
     r.innerHTML = '<button class="vsel"><b></b><small></small></button><div class="acts"></div>';
     r.querySelector("b").textContent = name; r.querySelector("small").textContent = note;
-    const a = r.querySelector(".acts");
+    const a = r.querySelector(".acts"), sel = r.querySelector(".vsel"); sel.dataset.k = id;
+    const act = (b, verb) => { b.dataset.k = id + ":act"; b.setAttribute("aria-label", `${verb} ${name}`); return b; };
     if (on) {
-      a.append(mini(pvState[id] || "Preview", () => preview(id)), document.createElement("u"));
+      const dot = document.createElement("u"); dot.setAttribute("aria-hidden", "true"); sel.setAttribute("aria-pressed", id === voice);
+      a.append(act(mini(pvState[id] || "Preview", () => preview(id)), pvState[id] || "Preview"), dot);
       r.querySelector(".vsel").onclick = () => { voice = id; store.set("voice", id); drawVoices(); setTimeout(prewarm, 300); };
     } else {
-      const g = mini(vq.has(id) ? "0%" : label, get); if (vq.has(id)) g.dataset.busy = 1; g.disabled = dling; a.append(g);
-      r.querySelector(".vsel").onclick = get;
+      const g = act(mini(vq.has(id) ? "0%" : label, get), label); if (vq.has(id)) g.dataset.busy = 1; g.disabled = dling; a.append(g);
+      sel.onclick = get; sel.tabIndex = -1;
     }
     box.appendChild(r);
   };
@@ -353,14 +365,14 @@ function drawVoices() {
   head("Hindi and Hinglish");
   const extra = [...hv.all].filter((i) => !HV.some((v) => v.id === i)).map((i) => ({ id: i, name: (i.split("-")[1] || i).replace(/^./, (c) => c.toUpperCase()), note: "Imported Piper voice", size: 0 }));
   for (const v of [...HV, ...extra].filter((v) => !v.g || v.g === gch).sort((a, b) => hv.ok.has(b.id) - hv.ok.has(a.id))) add(v.id, v.name, v.note, hv.ok.has(v.id), `Download ${MB(v.size + (hv.rt ? 0 : 19e6))} MB`, () => getHindi(v.id));
-  $("vall").hidden = dling || pool.every((i) => have.has(i)); $("vall").textContent = `Download all ${vg} voices`; syncConv();
+  $("vall").hidden = dling || pool.every((i) => have.has(i)); $("vall").textContent = `Download all ${vg} voices`; refocus(); syncConv();
 }
 $("vall").onclick = () => getVoices((vg === "female" ? VF : VC).filter((i) => !have.has(i)));
 
 /* ---------- Sliders and script ---------- */
 function bindRange(id, out, fmt) {
   const el = $(id), saved = store.get("r_" + id, null); if (saved !== null) el.value = saved;
-  const f = () => { el.style.setProperty("--p", (el.value - el.min) / (el.max - el.min) * 100 + "%"); if (out) { $(out).textContent = fmt(el.value); store.set("r_" + id, el.value); } };
+  const f = () => { el.style.setProperty("--p", (el.value - el.min) / (el.max - el.min) * 100 + "%"); if (out) { el.setAttribute("aria-valuetext", fmt(el.value)); $(out).textContent = fmt(el.value); store.set("r_" + id, el.value); } };
   el.addEventListener("input", () => { f(); upCnt(); }); f();
 }
 bindRange("speed", "spv", (v) => (+v).toFixed(2) + "×");
@@ -370,7 +382,7 @@ bindRange("spause", "sdv", (v) => (+v).toFixed(2) + " s");
 bindRange("ppause", "pdv", (v) => (+v).toFixed(1) + " s");
 const PRESETS = [["Natural", 1, 1, 0], ["Warm", 0.98, 0.93, 5], ["Narrator", 0.95, 0.9, 6], ["Deep", 0.9, 0.85, 8]];
 function setTune(s, d, b) { for (const [id, v] of [["speed", s], ["deep", d], ["bass", b]]) { $(id).value = v; $(id).dispatchEvent(new Event("input")); } }
-function markPreset() { document.querySelectorAll("#presets .chip").forEach((c, i) => { const q = PRESETS[i]; c.classList.toggle("on", +$("speed").value === q[1] && +$("deep").value === q[2] && +$("bass").value === q[3]); }); }
+function markPreset() { document.querySelectorAll("#presets .chip").forEach((c, i) => { const q = PRESETS[i]; press(c, +$("speed").value === q[1] && +$("deep").value === q[2] && +$("bass").value === q[3]); }); }
 PRESETS.forEach(([n, s, d, b]) => { const c = document.createElement("button"); c.className = "chip"; c.textContent = n; c.onclick = () => setTune(s, d, b); $("presets").appendChild(c); });
 $("reset").onclick = () => { setTune(0.98, 0.93, 5); store.set("fin", "studio"); drawFin(); toast("ok", "Voice settings reset", "Speed, deepness and bass are back to default."); };
 function upCnt() {
@@ -415,7 +427,7 @@ const MODELS = [
 let dling = false, ready = false;
 
 function drawModels(L) {
-  const box = $("mlist"), act = store.get("dtype", "q8"); box.innerHTML = "";
+  const box = $("mlist"), act = store.get("dtype", "q8"), refocus = keepFocus(box); box.innerHTML = "";
   const rows = MODELS.map((m) => ({ ...m, on: L.some((x) => x.k === m.file) }));
   for (const x of L) if (x.k.startsWith("onnx/") && !MODELS.some((m) => m.file === x.k)) rows.push({ dt: DT[x.k.slice(5)], name: "Imported", note: x.k.slice(5), size: x.size, on: true });
   for (const m of rows) {
@@ -425,8 +437,10 @@ function drawModels(L) {
     if (m.on && m.dt === act) a.innerHTML = '<span class="tag">Active</span>';
     else if (m.on) a.append(mini("Use", () => { store.set("dtype", m.dt); killWorker(); refresh(); toast("ok", `${m.name} model active`, "It will be used for your next voiceover."); }));
     else a.append(mini("Download", () => installModel(m)));
+    const b = a.querySelector("button"); if (b) { b.dataset.k = m.dt; b.setAttribute("aria-label", `${b.textContent} ${m.name} model`); }
     box.appendChild(r);
   }
+  refocus();
 }
 
 async function refresh() {
@@ -611,7 +625,7 @@ async function prewarm() {
 }
 async function loadHi(id) {
   if (!worker) spawn(); await warmPhonemizer();
-  if (loadedHi !== id) { await ask({ t: "pvoice", id }); loadedHi = id; } setEng();
+  if (loadedHi !== id) { await ask({ t: "pvoice", voice: id }); loadedHi = id; } setEng();
 }
 function setEng() {
   const any = ready || hv.ok.size > 0, up = isHi(voice) ? loadedHi === voice : loadedDt;
@@ -717,23 +731,23 @@ function draw() {
   if (gs.stage === "wait") {
     if (now - gs.c0 > 300000) { stalled = true; killWorker(); return; }
     $("rl").textContent = gs.label; $("rn").textContent = fmtT(el); $("ru").hidden = true; $("rb").className = "rb wait";
-    $("rpart").textContent = "This only happens once per session"; $("reta").textContent = ""; return;
+    $("rpart").textContent = "This only happens once per session"; $("reta").textContent = ""; $("rb").removeAttribute("aria-valuenow"); return;
   }
   const L = gs.lens[gs.cur] || 1, part = (now - gs.c0) / 1000;
   if (part > Math.max(150, 8 * L / gs.cps)) { stalled = true; killWorker(); return; }
   const done = gs.done + Math.min(0.96, part * gs.cps / L) * L; gs.p = Math.max(gs.p, Math.min(99, done / gs.total * 100));
   const eta = Math.max(0, (gs.total - done) / gs.cps), p = Math.floor(gs.p);
-  $("rl").textContent = gs.label === "Starting engine" ? "Generating voiceover" : gs.label; $("rn").textContent = p; $("ru").hidden = false; $("rb").className = "rb"; $("rf").style.width = gs.p + "%";
+  $("rl").textContent = gs.label === "Starting engine" ? "Generating voiceover" : gs.label; $("rn").textContent = p; $("ru").hidden = false; $("rb").className = "rb"; $("rf").style.width = gs.p + "%"; $("rb").setAttribute("aria-valuenow", p);
   $("rpart").textContent = gs.n > 1 ? `Part ${Math.min(gs.cur + 1, gs.n)} of ${gs.n}` : "Rendering"; $("reta").textContent = p < 3 ? "Estimating time" : `${fmtT(eta)} left`;
   if (now - lastM > 1000) { lastM = now; try { navigator.mediaSession.metadata = new MediaMetadata({ title: `${p}% done`, artist: gs.label, album: "SilencoreX" }); navigator.mediaSession.playbackState = "playing"; } catch {} }
   if (document.hidden && now - lastN > 4000) { lastN = now; notify("Generating voiceover", `${p}% done, about ${fmtT(eta)} left`, "vo-prog", true); }
 }
 function begin(label) {
-  busy = true; cancelled = stalled = false; kick(); $("dock").classList.add("run"); document.body.classList.add("run");
+  busy = true; cancelled = stalled = false; kick(); const onGo = document.activeElement === $("go"); $("dock").classList.add("run"); document.body.classList.add("run"); if (onGo) $("stop").focus({ preventScroll: true });
   gs = { stage: "wait", label, n: 0, lens: [], total: 1, cur: 0, done: 0, p: 0, t0: Date.now(), c0: Date.now(), cps: +store.get("cps", 2) || 2 };
   clearInterval(tick); tick = setInterval(draw, 250); draw(); keepAwake(true);
 }
-function end() { clearInterval(tick); gs = null; busy = false; $("dock").classList.remove("run"); document.body.classList.remove("run"); keepAwake(false); closeProgress(); }
+function end() { clearInterval(tick); gs = null; busy = false; const onStop = document.activeElement === $("stop"); $("dock").classList.remove("run"); document.body.classList.remove("run"); if (onStop) $("go").focus({ preventScroll: true }); keepAwake(false); closeProgress(); }
 function fail(e) {
   if (cancelled) return; console.error(e); const s = stalled, early = gs?.stage === "wait"; killWorker();
   toast("err", s ? "Engine stopped responding" : "Generation failed", s ? "This passage took too long on your device. Close other apps or try a shorter script." : friendly(e), 8000);
@@ -893,13 +907,7 @@ async function preview(id) {
 }
 
 let emoBase = store.get("emo", "normal");
-function drawEmos() {
-  const box = $("emos"); box.innerHTML = "";
-  for (const k of Object.keys(EMO)) {
-    const c = document.createElement("button"); c.className = "chip" + (k === emoBase ? " on" : ""); c.textContent = k[0].toUpperCase() + k.slice(1);
-    c.onclick = () => { emoBase = k; store.set("emo", k); drawEmos(); }; box.appendChild(c);
-  }
-}
+const drawEmos = chipGroup($("emos"), Object.keys(EMO).map((k) => [k, k[0].toUpperCase() + k.slice(1)]), () => emoBase, (k) => { emoBase = k; store.set("emo", k); });
 function insertTag(tag) {
   const ta = $("text"), a = ta.selectionStart ?? ta.value.length, b = ta.selectionEnd ?? a, pre = a && !/\s$/.test(ta.value.slice(0, a)) ? " " : "";
   ta.setRangeText(pre + tag + " ", a, b, "end"); ta.dispatchEvent(new Event("input"));
@@ -907,7 +915,6 @@ function insertTag(tag) {
 for (const [n, tag] of [["Pause", "[pause 1s]"], ["Long pause", "[pause 2s]"], ...Object.keys(EMO).map((k) => [k[0].toUpperCase() + k.slice(1), `[${k}]`])]) {
   const c = document.createElement("button"); c.className = "chip"; c.textContent = n; c.onclick = () => insertTag(tag); $("tags").appendChild(c);
 }
-drawEmos();
 $("dreset").onclick = () => {
   emoBase = "normal"; store.set("emo", "normal"); drawEmos();
   for (const [id, v] of [["spause", 0.2], ["ppause", 0.8]]) { $(id).value = v; $(id).dispatchEvent(new Event("input")); }
@@ -1049,8 +1056,8 @@ function setupAnalyser() {
     s.connect(analyser); analyser.connect(actx.destination); fdata = new Uint8Array(analyser.frequencyBinCount);
   } catch { actx = analyser = null; }
 }
-au.onplay = () => { setupAnalyser(); $("pp").innerHTML = ICON_PAUSE; kick(); };
-au.onpause = () => { $("pp").innerHTML = ICON_PLAY; };
+au.onplay = () => { setupAnalyser(); $("pp").innerHTML = ICON_PAUSE; $("pp").setAttribute("aria-label", "Pause"); kick(); };
+au.onpause = () => { $("pp").innerHTML = ICON_PLAY; $("pp").setAttribute("aria-label", "Play"); };
 au.onended = au.onpause;
 au.ontimeupdate = () => {
   if (au.duration) $("seek").value = au.currentTime / au.duration * 1000;
