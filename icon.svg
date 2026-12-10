@@ -1,10 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <rect width="512" height="512" fill="#F3F3F0"/>
-  <g fill="#000">
-    <rect x="148" y="226" width="26" height="60" rx="13"/>
-    <rect x="196" y="190" width="26" height="132" rx="13"/>
-    <rect x="244" y="150" width="26" height="212" rx="13"/>
-    <rect x="292" y="196" width="26" height="120" rx="13"/>
-    <rect x="340" y="230" width="26" height="52" rx="13"/>
+  <g stroke="#000" stroke-linecap="round" fill="none">
+    <path d="M150 150 L362 362" stroke-width="52"/>
+    <g stroke-width="26"><path d="M362 150 L342 170"/><path d="M322 190 L302 210"/><path d="M282 230 L262 250"/></g>
+    <g stroke-width="26"><path d="M250 262 L230 282"/><path d="M210 302 L190 322"/><path d="M170 342 L150 362"/></g>
   </g>
 </svg>

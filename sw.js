@@ -1,6 +1,6 @@
 // Offline support, notifications, and optional Turbo mode (cross-origin isolation for multi-core WASM).
-const APP = "vo-app-v5", LIB = "vo-lib-v1", CFG = "vo-cfg";
-const SHELL = ["./", "./index.html", "./worker.js", "./vault.js", "./hindi.js", "./manifest.webmanifest", "./icon.svg"];
+const APP = "vo-app-v7", LIB = "vo-lib-v1", CFG = "vo-cfg";
+const SHELL = ["./", "./index.html", "./worker.js?v=7", "./vault.js?v=7", "./hindi.js?v=7", "./manifest.webmanifest", "./icon.svg"];
 let turbo = null;
 const isTurbo = async () => { if (turbo === null) turbo = !!(await (await caches.open(CFG)).match("turbo")); return turbo; };
 const iso = (r) => {
@@ -31,7 +31,7 @@ self.addEventListener("fetch", (e) => {
   const req = e.request; if (req.method !== "GET") return;
   const u = new URL(req.url);
   if (u.origin === location.origin) {
-    e.respondWith(fetch(req).then((r) => { if (r.ok) { const cp = r.clone(); caches.open(APP).then((c) => c.put(req, cp)); } return out(r); })
+    e.respondWith(fetch(req, { cache: "no-cache" }).then((r) => { if (r.ok) { const cp = r.clone(); caches.open(APP).then((c) => c.put(req, cp)); } return out(r); })
       .catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r || caches.match("./index.html")).then(out)));
   } else if (u.hostname === "cdn.jsdelivr.net") {
     e.respondWith(caches.open(LIB).then(async (c) => { const hit = await c.match(req); if (hit) return hit; const r = await fetch(req); if (r.ok) c.put(req, r.clone()); return r; }));

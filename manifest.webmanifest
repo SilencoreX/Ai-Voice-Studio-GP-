@@ -1,7 +1,7 @@
 {
-  "name": "Voiceover Studio",
-  "short_name": "Voiceover",
-  "description": "Private, on-device text to speech",
+  "name": "SilencoreX",
+  "short_name": "SilencoreX",
+  "description": "Private voice studio. English and Hindi voices that run on your phone.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

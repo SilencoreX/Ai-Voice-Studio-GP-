@@ -1,5 +1,5 @@
 // Voice engine worker: all heavy inference runs here, so the interface never freezes.
-import { vget } from "./vault.js";
+import { vget } from "./vault.js?v=7";
 const KOKORO = "https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm", MODEL = "onnx-community/Kokoro-82M-v1.0-ONNX";
 
 // Model files are served from the on-device vault, never from the network.
@@ -43,7 +43,11 @@ const post = (m, t) => self.postMessage(m, t || []);
 // One passage per request, tagged with an id. The UI can cancel without restarting the engine.
 self.onmessage = async ({ data: d }) => {
   try {
-    if (d.t === "load") {
+    if (d.t === "ping") {
+      post({ t: "pong", id: d.id });
+    } else if (d.t === "imp") {
+      const t0 = performance.now(); await import(KOKORO); post({ t: "pong", id: d.id, ms: Math.round(performance.now() - t0) });
+    } else if (d.t === "load") {
       const { KokoroTTS } = await import(KOKORO);
       tts = await KokoroTTS.from_pretrained(MODEL, { dtype: d.dtype, device: "wasm" });
       post({ t: "ready", id: d.id });
@@ -58,5 +62,5 @@ self.onmessage = async ({ data: d }) => {
       const audio = a.audio.slice();
       post({ t: "audio", id: d.id, sr: a.sampling_rate, audio }, [audio.buffer]);
     }
-  } catch (e) { post({ t: "error", id: d.id, msg: String(e?.message || e) }); }
+  } catch (e) { post({ t: "error", id: d.id, msg: String(e?.message || e), stack: String(e?.stack || "").split("\n").slice(0, 3).join(" | ") }); }
 };

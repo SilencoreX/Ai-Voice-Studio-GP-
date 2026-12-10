@@ -1,5 +1,5 @@
 // Hindi support: Roman Hinglish to Devanagari, and the speech-sound (phoneme) step used by Piper voices.
-import { vget } from "./vault.js";
+import { vget } from "./vault.js?v=7";
 
 /* ---------- Roman Hinglish to Devanagari ---------- */
 const DICT = {

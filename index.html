@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="light">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<title>Voiceover Studio</title>
+<title>SilencoreX</title>
 <style>
 :root{--bg:#F3F3F0;--paper:#FBFBF9;--ink:#000;--mut:rgba(0,0,0,.56);--line:rgba(0,0,0,.14);--ease:cubic-bezier(.22,1,.36,1);
   --sans:ui-sans-serif,-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif}
@@ -57,6 +57,15 @@ textarea::placeholder{color:var(--mut)}
 .lnk{font-size:13px;font-weight:500;color:var(--mut);padding:2px 0;text-decoration:underline;text-underline-offset:3px}
 .tags{display:flex;gap:8px;overflow-x:auto;margin-top:12px;padding-bottom:2px;scrollbar-width:none}.tags::-webkit-scrollbar{display:none}
 .tags .chip{flex:none;padding:6px 13px;font-size:13px}
+.rep{margin:10px 0 0;padding:14px;border-radius:12px;background:var(--paper);border:1px solid var(--line);font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;word-break:break-word}
+#aiwrap>summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:baseline;font:600 15px/1.2 var(--sans)}#aiwrap>summary::-webkit-details-marker{display:none}
+#aiwrap>summary .m{font-weight:400;color:var(--mut);font-size:13px}#aiwrap>summary .m::after{content:"  +"}#aiwrap[open]>summary .m::after{content:"  \2212"}
+.x{font-weight:300;letter-spacing:-.02em}.brand{margin:-2px 0 10px;color:var(--mut);font-size:14px}
+.in{display:block;width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--paper);font:15px var(--sans);color:var(--ink);outline:none;margin-top:10px}
+.in:focus{border-color:var(--ink)}
+#aip{min-height:96px;font-size:15px}
+.ai-opts{display:flex;flex-direction:column;gap:12px;margin:14px 0}
+.guide p{margin:10px 0;font-size:14px;color:var(--mut)}.guide b{color:var(--ink)}.guide .btn{margin-top:4px}
 .tb{margin-top:20px;align-items:flex-start}.tb small{display:block;color:var(--mut);font-size:13px;margin-top:1px}
 .sw input:focus-visible+s{outline:2px solid var(--ink);outline-offset:3px}
 .fix{margin-top:16px}.fix summary{cursor:pointer;font-weight:600;font-size:14px;list-style:none}.fix summary::-webkit-details-marker{display:none}
@@ -134,7 +143,8 @@ body.run{padding-bottom:calc(250px + env(safe-area-inset-bottom))}
 <div id="toasts" aria-live="polite"></div>
 <main class="wrap">
   <header>
-    <h1>Voiceover Studio</h1>
+    <h1>Silencore<span class="x">X</span></h1>
+    <p class="brand">Private voice studio. Everything runs on your phone.</p>
     <button id="eng"><i></i><span id="engt">Checking engine</span></button>
   </header>
 
@@ -153,6 +163,33 @@ body.run{padding-bottom:calc(250px + env(safe-area-inset-bottom))}
       <button class="btn txt" id="del" hidden>Delete all</button>
     </div>
     <input type="file" id="file" multiple hidden>
+    <div class="row" style="margin-top:10px"><button class="btn txt" id="diag">Check engine</button><button class="btn txt" id="repcopy" hidden>Copy report</button></div>
+    <pre id="rep" class="rep" hidden></pre>
+  </section>
+
+  <section class="sec" id="ai">
+    <details id="aiwrap"><summary><span>AI writer</span><span class="m">Write, direct, translate</span></summary><div style="margin-top:14px">
+    <textarea id="aip" placeholder="What is the video about? Example: 60 second motivational voiceover about discipline"></textarea>
+    <div class="ai-opts">
+      <div class="chips" id="ail" style="margin:0"></div>
+      <div class="chips" id="aln" style="margin:0"></div>
+      <label class="sw"><input type="checkbox" id="ais"><s></s>Search the web first</label>
+    </div>
+    <div class="row">
+      <button class="btn pri" id="aiw">Write script</button>
+      <button class="btn" id="aid">Add pauses and emotions</button>
+      <button class="btn" id="aih">Convert to Hindi</button>
+      <button class="lnk" id="aiundo" hidden>Undo AI change</button>
+    </div>
+    <details class="fix" id="aiset"><summary>AI settings</summary>
+      <p class="note">Your key stays on this phone and is sent only to the provider you pick.</p>
+      <select id="aipv" class="in"><option value="anthropic">Claude (Anthropic)</option><option value="openai">OpenAI-compatible (OpenAI, OpenRouter, Groq, Perplexity)</option></select>
+      <input id="aik" type="password" class="in" placeholder="API key" autocomplete="off">
+      <input id="aim" type="text" class="in" placeholder="Model">
+      <input id="aiu" type="text" class="in" placeholder="Base URL, for example https://api.openai.com/v1" hidden>
+      <p class="note" id="aihint" style="margin-top:10px"></p>
+    </details>
+    </div></details>
   </section>
 
   <section class="sec">
@@ -163,6 +200,14 @@ body.run{padding-bottom:calc(250px + env(safe-area-inset-bottom))}
       <div><span id="cnt">0 words</span><span id="est"></span><button class="lnk" id="conv" hidden style="margin-left:12px">Convert to Devanagari</button></div>
       <label class="sw"><input type="checkbox" id="hing" checked><s></s>Hinglish pronunciation</label>
     </div>
+    <details class="fix"><summary>Emotion and pause guide</summary>
+      <div class="guide">
+        <p><b>Pause.</b> [pause] lasts 0.8 s. Use [pause 1.5s] or [pause 400ms] for an exact length. A blank line adds a paragraph pause.</p>
+        <p><b>Emotion.</b> [happy] [excited] [calm] [sad] [serious] [angry] change the delivery from that point. [normal], or a closing tag like [/sad], returns to your overall emotion.</p>
+        <p><b>Tips.</b> Use short sentences. A comma is a breath. Three dots add hesitation. End excited lines with an exclamation mark.</p>
+        <button class="btn" id="gex">Insert example</button>
+      </div>
+    </details>
     <details class="fix"><summary>Pronunciation fixes</summary>
       <p class="note">Hear a word wrong? Respell it the way it should sound, one per line. Example: samajh = samuj</p>
       <textarea id="dict" placeholder="samajh = samuj"></textarea>
@@ -171,6 +216,7 @@ body.run{padding-bottom:calc(250px + env(safe-area-inset-bottom))}
 
   <section class="sec">
     <h2>Voice <span>Preview is saved after the first listen</span></h2>
+    <div class="chips" id="vg"></div>
     <div id="voices"></div>
     <button class="btn txt" id="vall" hidden>Download all voices</button>
   </section>
@@ -186,10 +232,12 @@ body.run{padding-bottom:calc(250px + env(safe-area-inset-bottom))}
   <section class="sec">
     <h2>Tuning <button class="lnk" id="reset">Reset to default</button></h2>
     <div class="chips" id="presets"></div>
+    <div class="chips" id="fins" style="margin-bottom:6px"></div>
+    <p class="note" id="finnote"></p>
     <div class="sl"><div class="r"><span>Speed</span><b id="spv"></b></div><input type="range" id="speed" min="0.7" max="1.3" step="0.01" value="0.98"></div>
     <div class="sl"><div class="r"><span>Deepness</span><b id="dpv"></b></div><input type="range" id="deep" min="0.82" max="1" step="0.01" value="0.93"></div>
     <div class="sl"><div class="r"><span>Bass and warmth</span><b id="bsv"></b></div><input type="range" id="bass" min="0" max="9" step="1" value="5"></div>
-    <label class="sw tb"><input type="checkbox" id="turbo"><s></s><span>Turbo mode<small>Uses more CPU cores for faster voices. The app restarts once.</small></span></label>
+    <label class="sw tb"><input type="checkbox" id="turbo"><s></s><span>Turbo mode (experimental)<small>Uses more CPU cores. The app restarts once. It turns itself off if your phone cannot run it.</small></span></label>
   </section>
 
   <section class="sec">
@@ -202,9 +250,10 @@ body.run{padding-bottom:calc(250px + env(safe-area-inset-bottom))}
         <div class="time"><span id="tcur">0:00</span><span id="tdur">0:00</span></div>
       </div>
     </div>
-    <a class="btn save" id="dl2" aria-disabled="true" download="voiceover.wav">Save audio</a>
+    <a class="btn save" id="dl2" aria-disabled="true" download="silencorex.wav">Save audio</a>
     <audio id="player" preload="auto"></audio>
   </section>
+  <p class="brand" style="margin:28px 0 0;text-align:center" id="ver"></p>
 </main>
 
 <div class="dock" id="dock"><div>
@@ -218,8 +267,9 @@ body.run{padding-bottom:calc(250px + env(safe-area-inset-bottom))}
 </div></div>
 
 <script type="module">
-import { vget, vput, vdel, vlist } from "./vault.js";
-import { toDevanagari, hasLatin, phonemize, warmPhonemizer } from "./hindi.js";
+import { vget, vput, vdel, vlist } from "./vault.js?v=7";
+import { toDevanagari, hasLatin, phonemize, warmPhonemizer } from "./hindi.js?v=7";
+const APP_V = "7";
 
 const $ = (id) => document.getElementById(id);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -242,9 +292,15 @@ function toast(kind, title, msg = "", ms = 5200) {
   el.onclick = close; if (ms) setTimeout(close, ms);
 }
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js?v=" + APP_V).catch(() => {});
 
 /* ---------- Voices ---------- */
+const VF = ["af_heart", "af_bella", "af_nicole", "af_sky", "af_nova", "af_sarah", "af_aoede", "af_kore", "af_jessica", "af_river", "af_alloy", "bf_emma", "bf_isabella", "bf_alice", "bf_lily"];
+let vg = store.get("vg", "male");
+function chipGroup(box, opts, get, set) {
+  const draw = () => { box.innerHTML = ""; for (const [k, n] of opts) { const c = document.createElement("button"); c.className = "chip" + (k === get() ? " on" : ""); c.textContent = n; c.onclick = () => { set(k); draw(); }; box.appendChild(c); } };
+  draw(); return draw;
+}
 const VC = ["am_michael", "am_fenrir", "am_onyx", "bm_george", "am_adam", "am_echo", "am_eric", "am_liam", "am_puck", "am_santa", "bm_daniel", "bm_fable", "bm_lewis"];
 const META = { am_michael: "Warm and deep", am_fenrir: "Bold and strong", am_onyx: "Dark and heavy", bm_george: "British and rich" };
 const KIND = { am: "American male", bm: "British male", af: "American female", bf: "British female" };
@@ -259,9 +315,9 @@ let voice = store.get("voice", VC[0]), have = new Set(), vq = new Set(); const p
 const HFB = "https://huggingface.co/rhasspy/piper-voices/resolve/main/";
 const RTB = ["https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize", "https://unpkg.com/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize"];
 const HV = [
-  { id: "hi_IN-pratham-medium", name: "Pratham", note: "Hindi, male", dir: "hi/hi_IN/pratham/medium/", size: 63e6 },
-  { id: "hi_IN-rohan-medium", name: "Rohan", note: "Hindi, male", dir: "hi/hi_IN/rohan/medium/", size: 63e6 },
-  { id: "hi_IN-priyamvada-medium", name: "Priyamvada", note: "Hindi, female", dir: "hi/hi_IN/priyamvada/medium/", size: 63e6 },
+  { id: "hi_IN-pratham-medium", name: "Pratham", note: "Hindi, male", g: "m", dir: "hi/hi_IN/pratham/medium/", size: 63e6 },
+  { id: "hi_IN-rohan-medium", name: "Rohan", note: "Hindi, male", g: "m", dir: "hi/hi_IN/rohan/medium/", size: 63e6 },
+  { id: "hi_IN-priyamvada-medium", name: "Priyamvada", note: "Hindi, female", g: "f", dir: "hi/hi_IN/priyamvada/medium/", size: 63e6 },
 ];
 const RTJOBS = [["js", 2e5], ["wasm", 5e5], ["data", 18e6]].map(([e, n]) => [`piper/rt.${e}`, n, RTB.map((b) => `${b}.${e}`)]);
 const hv = { ok: new Set(), all: new Set(), rt: false };
@@ -272,7 +328,8 @@ function syncConv() {
   $("conv").textContent = convBackup !== null ? "Undo conversion" : "Convert to Devanagari";
 }
 function drawVoices() {
-  const ids = [...VC, ...[...have].filter((i) => !VC.includes(i) && /^[ab][mf]_\w+$/.test(i))];
+  const pool = vg === "female" ? VF : VC, gch = vg === "female" ? "f" : "m";
+  const ids = [...pool, ...[...have].filter((i) => !VC.includes(i) && !VF.includes(i) && /^[ab][mf]_\w+$/.test(i) && i[1] === gch)];
   if (!isHi(voice) && have.size && !have.has(voice)) voice = ids.find((i) => have.has(i)) || voice;
   const box = $("voices"); box.innerHTML = "";
   const head = (txt) => { const h = document.createElement("p"); h.className = "grp"; h.textContent = txt; box.appendChild(h); };
@@ -295,10 +352,10 @@ function drawVoices() {
   for (const id of ids) add(id, vname(id), META[id] || KIND[id.slice(0, 2)] || "Imported voice", have.has(id), "Download", () => getVoices([id]));
   head("Hindi and Hinglish");
   const extra = [...hv.all].filter((i) => !HV.some((v) => v.id === i)).map((i) => ({ id: i, name: (i.split("-")[1] || i).replace(/^./, (c) => c.toUpperCase()), note: "Imported Piper voice", size: 0 }));
-  for (const v of [...HV, ...extra].sort((a, b) => hv.ok.has(b.id) - hv.ok.has(a.id))) add(v.id, v.name, v.note, hv.ok.has(v.id), `Download ${MB(v.size + (hv.rt ? 0 : 19e6))} MB`, () => getHindi(v.id));
-  $("vall").hidden = dling || VC.every((i) => have.has(i)); syncConv();
+  for (const v of [...HV, ...extra].filter((v) => !v.g || v.g === gch).sort((a, b) => hv.ok.has(b.id) - hv.ok.has(a.id))) add(v.id, v.name, v.note, hv.ok.has(v.id), `Download ${MB(v.size + (hv.rt ? 0 : 19e6))} MB`, () => getHindi(v.id));
+  $("vall").hidden = dling || pool.every((i) => have.has(i)); $("vall").textContent = `Download all ${vg} voices`; syncConv();
 }
-$("vall").onclick = () => getVoices(VC.filter((i) => !have.has(i)));
+$("vall").onclick = () => getVoices((vg === "female" ? VF : VC).filter((i) => !have.has(i)));
 
 /* ---------- Sliders and script ---------- */
 function bindRange(id, out, fmt) {
@@ -315,7 +372,7 @@ const PRESETS = [["Natural", 1, 1, 0], ["Warm", 0.98, 0.93, 5], ["Narrator", 0.9
 function setTune(s, d, b) { for (const [id, v] of [["speed", s], ["deep", d], ["bass", b]]) { $(id).value = v; $(id).dispatchEvent(new Event("input")); } }
 function markPreset() { document.querySelectorAll("#presets .chip").forEach((c, i) => { const q = PRESETS[i]; c.classList.toggle("on", +$("speed").value === q[1] && +$("deep").value === q[2] && +$("bass").value === q[3]); }); }
 PRESETS.forEach(([n, s, d, b]) => { const c = document.createElement("button"); c.className = "chip"; c.textContent = n; c.onclick = () => setTune(s, d, b); $("presets").appendChild(c); });
-$("reset").onclick = () => { setTune(0.98, 0.93, 5); toast("ok", "Voice settings reset", "Speed, deepness and bass are back to default."); };
+$("reset").onclick = () => { setTune(0.98, 0.93, 5); store.set("fin", "studio"); drawFin(); toast("ok", "Voice settings reset", "Speed, deepness and bass are back to default."); };
 function upCnt() {
   markPreset(); syncConv();
   const t = $("text").value, w = (t.replace(TAGRE, " ").trim().match(/\S+/g) || []).length;
@@ -473,7 +530,7 @@ async function exportPack() {
   const blobs = await Promise.all(L.map((x) => vget(x.k)));
   const head = enc.encode(JSON.stringify({ v: 1, app: "voiceover-studio", dtype: store.get("dtype", "q8"), files: L.map((x) => ({ p: x.k, s: x.size })) }));
   const len = new Uint8Array(4); new DataView(len.buffer).setUint32(0, head.length, true);
-  const file = new File([enc.encode(MAGIC), len, head, ...blobs], "voiceover-model.vsm", { type: "application/octet-stream" });
+  const file = new File([enc.encode(MAGIC), len, head, ...blobs], "silencorex-model.vsm", { type: "application/octet-stream" });
   const ios = /iPad|iPhone|iPod/.test(navigator.userAgent);
   if (ios && navigator.canShare?.({ files: [file] })) {
     try { await navigator.share({ files: [file] }); toast("ok", "Model exported", "Saved to the location you chose."); } catch {}
@@ -481,11 +538,11 @@ async function exportPack() {
   }
   const url = URL.createObjectURL(file), a = document.createElement("a"); a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
-  toast("ok", "Model exported", "Saved as voiceover-model.vsm in your Downloads folder. Keep it safe, then use Import to restore it.", 7000);
+  toast("ok", "Model exported", "Saved as silencorex-model.vsm in your Downloads folder. Keep it safe, then use Import to restore it.", 7000);
 }
 async function unpack(f) {
   const h = new DataView(await f.slice(0, 8).arrayBuffer());
-  if (dec.decode(await f.slice(0, 4).arrayBuffer()) !== MAGIC) throw new Error(`${f.name} is not a Voiceover Studio model file.`);
+  if (dec.decode(await f.slice(0, 4).arrayBuffer()) !== MAGIC) throw new Error(`${f.name} is not a SilencoreX model file.`);
   const hl = h.getUint32(4, true), meta = JSON.parse(dec.decode(await f.slice(8, 8 + hl).arrayBuffer()));
   let off = 8 + hl;
   for (const x of meta.files) { await vput(x.p, f.slice(off, off + x.s)); off += x.s; }
@@ -525,8 +582,8 @@ $("del").onclick = async () => {
 /* ---------- Engine worker ---------- */
 let worker = null, loadedDt = null, loadedHi = null, seq = 0, pend = null, warming = false, warmFail = false, chain = Promise.resolve();
 function spawn() {
-  worker = new Worker("./worker.js", { type: "module" });
-  worker.onmessage = (e) => { const d = e.data; if (pend && d.id === pend.id) { const p = pend; pend = null; d.t === "error" ? p.no(new Error(d.msg)) : p.ok(d); } };
+  worker = new Worker("./worker.js?v=" + APP_V, { type: "module" });
+  worker.onmessage = (e) => { const d = e.data; if (pend && d.id === pend.id) { const p = pend; pend = null; d.t === "error" ? p.no(Object.assign(new Error(d.msg), { detail: d.stack })) : p.ok(d); } };
   worker.onerror = (e) => { const p = pend; pend = null; killWorker(); p?.no(new Error(e.message || "The engine stopped unexpectedly.")); };
 }
 function dropPending() { const p = pend; pend = null; p?.no(new Error("cancelled")); }
@@ -535,8 +592,13 @@ const ask = (msg) => new Promise((ok, no) => { if (!worker) return no(new Error(
 const serial = (fn) => { const p = chain.then(() => fn()); chain = p.catch(() => {}); return p; };
 async function ensureEngine() {
   const dt = store.get("dtype", "q8"); if (worker && loadedDt === dt) return;
-  if (worker && loadedDt) killWorker(); if (!worker) spawn();
-  await ask({ t: "load", dtype: dt }); loadedDt = dt; setEng();
+  if (worker && loadedDt) killWorker();
+  for (let a = 0; ; a++) {
+    if (!worker) spawn();
+    try { await ask({ t: "load", dtype: dt }); break; }
+    catch (e) { if (a >= 1 || /cancelled/.test(e.message)) throw e; killWorker(); await sleep(600); }
+  }
+  loadedDt = dt; setEng();
 }
 // Loads the engine in the background so the first preview or voiceover starts instantly.
 async function prewarm() {
@@ -558,10 +620,10 @@ function setEng() {
 }
 $("eng").onclick = () => $("models").scrollIntoView({ behavior: "smooth" });
 function friendly(e) {
-  const m = String(e?.message || e);
-  if (/memory|alloc/i.test(m)) return "The device ran out of memory. Close other apps or use a shorter script.";
-  if (/404|not found|locate|load model|protobuf/i.test(m)) return "Model files are missing or damaged. Delete the model, then download or import it again.";
-  if (/fetch|network|import/i.test(m)) return "The engine needs one online start to cache its libraries. Connect to the internet and try again.";
+  const m = String(e?.message || e), d = ` (${m.slice(0, 110)})`;
+  if (/memory|alloc/i.test(m)) return "The device ran out of memory. Close other apps or use a shorter script." + d;
+  if (/404|not found|locate|load model|protobuf/i.test(m)) return "Model files are missing or damaged. Delete the model, then download or import it again." + d;
+  if (/dynamically imported|failed to fetch|networkerror|load failed/i.test(m)) return "The engine could not load its libraries. It needs the internet once. If you are online, run Check engine in the Voice model section." + d;
   return m;
 }
 function turboOff() {
@@ -573,16 +635,21 @@ function failLoad(e) {
   if (store.get("turbo", "0") === "1" && self.crossOriginIsolated) turboOff();
 }
 
+// Voice finish: Studio is warm and balanced, Natural is soft and lightly processed, Crystal clear is bright with a clean low end.
+const FIN = {
+  studio: { hp: 20, bs: 1, low: 0, pres: 0, hi: -2, hif: 7000, ct: -20, cr: 3 },
+  natural: { hp: 50, bs: 0.5, low: 0, pres: 0, hi: 0, hif: 7000, ct: -28, cr: 1.8 },
+  crystal: { hp: 90, bs: 0.7, low: -1, pres: 3, hi: 3, hif: 8500, ct: -22, cr: 2.5 },
+};
 async function polish(f32, sr, rate, bassDb) {
-  const len = Math.ceil(f32.length / rate);
-  const ctx = new OfflineAudioContext(1, len, sr);
+  const F = FIN[store.get("fin", "studio")] || FIN.studio, len = Math.ceil(f32.length / rate);
+  const ctx = new OfflineAudioContext(1, len, sr), node = (type, f, g, q) => { const n = ctx.createBiquadFilter(); n.type = type; n.frequency.value = f; if (g !== undefined) n.gain.value = g; if (q) n.Q.value = q; return n; };
   const buf = ctx.createBuffer(1, f32.length, sr); buf.copyToChannel(f32, 0);
   const src = ctx.createBufferSource(); src.buffer = buf; src.playbackRate.value = rate;
-  const low = ctx.createBiquadFilter(); low.type = "lowshelf"; low.frequency.value = 140; low.gain.value = bassDb;
-  const hi = ctx.createBiquadFilter(); hi.type = "highshelf"; hi.frequency.value = 7000; hi.gain.value = -2;
+  const hp = node("highpass", F.hp), low = node("lowshelf", 140, bassDb * F.bs + F.low), pres = node("peaking", 3200, F.pres, 0.9), hi = node("highshelf", F.hif, F.hi);
   const comp = ctx.createDynamicsCompressor();
-  comp.threshold.value = -20; comp.ratio.value = 3; comp.attack.value = 0.01; comp.release.value = 0.2;
-  src.connect(low); low.connect(hi); hi.connect(comp); comp.connect(ctx.destination); src.start();
+  comp.threshold.value = F.ct; comp.ratio.value = F.cr; comp.attack.value = 0.01; comp.release.value = 0.2;
+  src.connect(hp); hp.connect(low); low.connect(pres); pres.connect(hi); hi.connect(comp); comp.connect(ctx.destination); src.start();
   return (await ctx.startRendering()).getChannelData(0);
 }
 function toWav(f32, sr) {
@@ -639,7 +706,7 @@ const askNotify = () => { try { if ("Notification" in window && Notification.per
 async function notify(title, body, tag, quiet) {
   try {
     if (Notification.permission !== "granted") return; const reg = await navigator.serviceWorker.ready;
-    await reg.showNotification(title, { body, tag, silent: !!quiet, renotify: !quiet, icon: "icon.svg", badge: "icon.svg" });
+    await reg.showNotification("SilencoreX: " + title, { body, tag, silent: !!quiet, renotify: !quiet, icon: "icon.svg", badge: "icon.svg" });
   } catch {}
 }
 function closeProgress() { navigator.serviceWorker?.ready.then((r) => r.getNotifications({ tag: "vo-prog" })).then((l) => l.forEach((n) => n.close())).catch(() => {}); }
@@ -658,7 +725,7 @@ function draw() {
   const eta = Math.max(0, (gs.total - done) / gs.cps), p = Math.floor(gs.p);
   $("rl").textContent = gs.label === "Starting engine" ? "Generating voiceover" : gs.label; $("rn").textContent = p; $("ru").hidden = false; $("rb").className = "rb"; $("rf").style.width = gs.p + "%";
   $("rpart").textContent = gs.n > 1 ? `Part ${Math.min(gs.cur + 1, gs.n)} of ${gs.n}` : "Rendering"; $("reta").textContent = p < 3 ? "Estimating time" : `${fmtT(eta)} left`;
-  if (now - lastM > 1000) { lastM = now; try { navigator.mediaSession.metadata = new MediaMetadata({ title: `${p}% done`, artist: gs.label, album: "Voiceover Studio" }); navigator.mediaSession.playbackState = "playing"; } catch {} }
+  if (now - lastM > 1000) { lastM = now; try { navigator.mediaSession.metadata = new MediaMetadata({ title: `${p}% done`, artist: gs.label, album: "SilencoreX" }); navigator.mediaSession.playbackState = "playing"; } catch {} }
   if (document.hidden && now - lastN > 4000) { lastN = now; notify("Generating voiceover", `${p}% done, about ${fmtT(eta)} left`, "vo-prog", true); }
 }
 function begin(label) {
@@ -784,7 +851,7 @@ $("go").onclick = async () => {
     const url = URL.createObjectURL(toWav(fin, sr)), dur = fmtT(fin.length / sr);
     if (au.dataset.url) URL.revokeObjectURL(au.dataset.url);
     au.dataset.url = url; au.src = url; const name = vname(voice);
-    $("dl2").href = url; $("dl2").download = `voiceover-${name.toLowerCase()}.wav`; $("dl2").removeAttribute("aria-disabled");
+    $("dl2").href = url; $("dl2").download = `silencorex-${name.toLowerCase()}.wav`; $("dl2").removeAttribute("aria-disabled");
     $("pp").disabled = $("seek").disabled = false; $("outCap").textContent = `${name}, ${dur}`;
     toast("ok", "Voiceover ready", `${dur} in the ${name} voice.`, 4200);
     notify("Voiceover ready", `${dur} in the ${name} voice. Tap to listen.`, "vo-done", false); navigator.vibrate?.([120, 60, 120]);
@@ -804,7 +871,7 @@ async function preview(id) {
   if (busy) return toast("info", "Engine is busy", "Wait for the current task to finish.");
   await refresh(); const why = need(id); if (why) return toast("info", "Voice not ready", why);
   au.pause(); pvAudio?.pause();
-  const rate = +$("deep").value, bass = +$("bass").value, key = [id, rate, bass].join("|");
+  const rate = +$("deep").value, bass = +$("bass").value, key = [id, rate, bass, store.get("fin", "studio")].join("|");
   if (!pvCache[key]) {
     pvState[id] = "Loading"; drawVoices();
     try {
@@ -846,6 +913,112 @@ $("dreset").onclick = () => {
   for (const [id, v] of [["spause", 0.2], ["ppause", 0.8]]) { $(id).value = v; $(id).dispatchEvent(new Event("input")); }
   toast("ok", "Delivery reset", "Emotion and pauses are back to default.");
 };
+
+const drawGender = chipGroup($("vg"), [["male", "Male"], ["female", "Female"]], () => vg, (k) => { vg = k; store.set("vg", k); drawVoices(); });
+const FINNOTE = { studio: "Warm and balanced.", natural: "Soft and lightly processed, closest to the raw voice.", crystal: "Bright and clean, with extra presence and a tidy low end." };
+const drawFin = chipGroup($("fins"), [["studio", "Studio"], ["natural", "Natural"], ["crystal", "Crystal clear"]], () => store.get("fin", "studio"), (k) => { store.set("fin", k); $("finnote").textContent = FINNOTE[k]; });
+$("finnote").textContent = FINNOTE[store.get("fin", "studio")];
+const EXAMPLE = "Most people never start. [pause 0.6s]\n\n[serious] Discipline is not a feeling. It is a decision you repeat every day. [pause 1s]\n\n[excited] And one day, everything changes! [normal] So start now.";
+$("gex").onclick = () => { const x = $("text"); x.value += (x.value ? "\n\n" : "") + EXAMPLE; x.dispatchEvent(new Event("input")); toast("ok", "Example added", "Edit the tags, then generate."); };
+
+/* ---------- AI writer ---------- */
+let aiLang = store.get("ai_l", "en"), aiLen = store.get("ai_n", "250"), aiBusy = false, aiBackup = null;
+chipGroup($("ail"), [["en", "English"], ["hinglish", "Hinglish"], ["hi", "Hindi"]], () => aiLang, (k) => { aiLang = k; store.set("ai_l", k); });
+chipGroup($("aln"), [["100", "Short"], ["250", "Medium"], ["400", "Long"]], () => aiLen, (k) => { aiLen = k; store.set("ai_n", k); });
+for (const [id, k, d] of [["aipv", "ai_p", "anthropic"], ["aik", "ai_k", ""], ["aim", "ai_m", ""], ["aiu", "ai_u", ""]]) { $(id).value = store.get(k, d); $(id).addEventListener("input", () => { store.set(k, $(id).value.trim()); aiUi(); }); }
+$("ais").checked = store.get("ai_s", "0") === "1"; $("ais").onchange = () => store.set("ai_s", $("ais").checked ? "1" : "0");
+function aiUi() {
+  const oa = $("aipv").value === "openai"; $("aiu").hidden = !oa; $("aim").placeholder = oa ? "Model name, for example gpt-4o-mini or sonar" : "Model (default: claude-sonnet-5-5)";
+  $("aihint").textContent = oa ? "Web search works with Perplexity (base URL https://api.perplexity.ai, model sonar). OpenRouter and Groq also work for writing." : "Web search uses Claude's built-in search tool and must be enabled for your API key.";
+}
+aiUi();
+const TAGHELP = "Delivery tags you may use sparingly: [pause 0.5s] for a pause, and [happy] [excited] [calm] [sad] [serious] [angry] to change emotion, with [normal] to return to neutral. Put a blank line between paragraphs.";
+const writeSys = (lang, words, search) => `You are a professional voiceover scriptwriter. Write a spoken script of about ${words} words. ${lang === "en" ? "Write in clear natural English." : lang === "hi" ? "Write in natural spoken Hindi using Devanagari script." : "Write in natural conversational Hinglish: Hindi written in English letters, the way people text."} Use short spoken sentences with no headings, bullet points, stage directions or emoji. ${TAGHELP} ${search ? "Use web search for current facts and keep every claim accurate. Do not include links or citations in the script." : ""} Reply with the script only.`;
+const DIRECT_SYS = `You are a voiceover director. Add delivery tags to the script you are given. Never change, add or remove any spoken word. Only insert tags and blank lines between paragraphs. ${TAGHELP} Use tags where they improve the delivery. Reply with the script only.`;
+const HINDI_SYS = "Convert the text you are given into correct spoken Hindi in Devanagari script. Spell names correctly, for example Rahul becomes राहुल. Transliterate English words into Devanagari. Keep any tags such as [pause 1s] or [excited] exactly as they are. Reply with the converted text only.";
+async function callAI(system, user, search) {
+  const prov = $("aipv").value, key = $("aik").value.trim(), model = $("aim").value.trim();
+  if (!key) { $("aiwrap").open = true; $("aiset").open = true; throw new Error("Add your API key in AI settings first."); }
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 120000);
+  try {
+    let r, j;
+    if (prov === "anthropic") {
+      const body = { model: model || "claude-sonnet-5-5", max_tokens: 4000, system, messages: [{ role: "user", content: user }] };
+      if (search) body.tools = [{ type: "web_search_20250305", name: "web_search", max_uses: 3 }];
+      r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", signal: ctl.signal, headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" }, body: JSON.stringify(body) });
+      j = await r.json(); if (!r.ok) throw new Error(j.error?.message || `The provider returned ${r.status}.`);
+      return j.content.filter((b) => b.type === "text").map((b) => b.text).join("").trim();
+    }
+    if (!model) { $("aiwrap").open = true; $("aiset").open = true; throw new Error("Enter a model name in AI settings."); }
+    const base = ($("aiu").value.trim() || "https://api.openai.com/v1").replace(/\/$/, "");
+    r = await fetch(base + "/chat/completions", { method: "POST", signal: ctl.signal, headers: { "content-type": "application/json", authorization: "Bearer " + key }, body: JSON.stringify({ model, messages: [{ role: "system", content: system }, { role: "user", content: user }] }) });
+    j = await r.json(); if (!r.ok) throw new Error(j.error?.message || `The provider returned ${r.status}.`);
+    return (j.choices?.[0]?.message?.content || "").trim();
+  } catch (e) {
+    if (e.name === "AbortError") throw new Error("The AI took too long to answer. Try again.");
+    if (e instanceof TypeError) throw new Error("Could not reach the provider. Check your connection. Some providers do not allow requests from a web page.");
+    throw e;
+  } finally { clearTimeout(to); }
+}
+function setScript(txt) {
+  aiBackup = $("text").value; $("text").value = txt; convBackup = null; $("text").dispatchEvent(new Event("input")); $("aiundo").hidden = false;
+  $("text").scrollIntoView({ behavior: "smooth", block: "center" });
+}
+async function aiRun(btn, label, fn) {
+  if (aiBusy) return; aiBusy = true; const old = btn.textContent; btn.textContent = label;
+  document.querySelectorAll("#ai .btn").forEach((b) => { b.disabled = true; });
+  try { await fn(); } catch (e) { toast("err", "AI request failed", e.message || String(e), 8000); }
+  finally { aiBusy = false; btn.textContent = old; document.querySelectorAll("#ai .btn").forEach((b) => { b.disabled = false; }); }
+}
+$("aiw").onclick = () => aiRun($("aiw"), $("ais").checked ? "Searching and writing" : "Writing", async () => {
+  const brief = $("aip").value.trim(); if (!brief) return toast("info", "Describe your video", "Tell the AI what the voiceover is about.");
+  setScript(await callAI(writeSys(aiLang, aiLen, $("ais").checked), brief, $("ais").checked)); toast("ok", "Script ready", "Review it, then generate. Use Undo AI change to go back.");
+});
+$("aid").onclick = () => aiRun($("aid"), "Directing", async () => {
+  const src = $("text").value.trim(); if (!src) return toast("info", "Script is empty", "Write or paste a script first.");
+  const out = await callAI(DIRECT_SYS, src, false), words = (s) => s.replace(TAGRE, " ").replace(/\s+/g, " ").trim().toLowerCase();
+  setScript(out); words(out) === words(src) ? toast("ok", "Pauses and emotions added", "Edit any tag you like.") : toast("info", "Review the script", "The AI changed some words while adding tags.", 7000);
+});
+$("aih").onclick = () => aiRun($("aih"), "Converting", async () => {
+  const src = $("text").value.trim(); if (!src) return toast("info", "Script is empty", "Write or paste a script first.");
+  setScript(await callAI(HINDI_SYS, src, false)); toast("ok", "Converted to Hindi", "Check names and numbers, then pick a Hindi voice.");
+});
+$("aiundo").onclick = () => { if (aiBackup === null) return; $("text").value = aiBackup; aiBackup = null; $("aiundo").hidden = true; $("text").dispatchEvent(new Event("input")); };
+
+/* ---------- Engine check ---------- */
+$("ver").textContent = `SilencoreX v${APP_V}`;
+const within = (p, ms, what) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(`${what} did not answer within ${ms / 1000} s`)), ms))]);
+async function engineCheck() {
+  if (busy || dling) return toast("info", "Engine is busy", "Wait for the current task to finish.");
+  const out = [], show = () => { $("rep").textContent = out.join("\n"); }, log = (ok, s) => { out.push((ok ? "OK    " : "FAIL  ") + s); show(); }, note = (s) => { out.push("      " + s); show(); };
+  $("rep").hidden = false; $("repcopy").hidden = false; $("diag").disabled = true; busy = true; killWorker();
+  const dt = store.get("dtype", "q8"), ms = (t0) => Math.round(performance.now() - t0);
+  try {
+    log(true, `SilencoreX v${APP_V}, ${(navigator.userAgent.match(/(Chrome|Version|Firefox)\/[\d.]+/) || ["browser"])[0]}`);
+    log(true, `cores ${navigator.hardwareConcurrency || "?"}, memory ${navigator.deviceMemory || "?"} GB, online ${navigator.onLine}, turbo isolation ${!!self.crossOriginIsolated}`);
+    const L = await vlist(); let files = true;
+    for (const n of [...CORE, "onnx/" + REV[dt]]) { const ok = L.some((x) => x.k === n); files = files && ok; log(ok, `file ${n}`); }
+    log(L.some((x) => x.k.startsWith("voices/")), `voices installed ${L.filter((x) => x.k.startsWith("voices/")).length}`);
+    if (!files) return note("Install the model first, then run the check again.");
+    let t0 = performance.now(); spawn();
+    try { await within(ask({ t: "ping" }), 20000, "The engine worker"); log(true, `worker started, ${ms(t0)} ms`); }
+    catch (e) { log(false, `worker did not start: ${e.message}`); return note("The browser blocked the engine worker. If Turbo mode is on, turn it off and reload."); }
+    t0 = performance.now();
+    try { const d = await within(ask({ t: "imp" }), 90000, "Loading the engine library"); log(true, `engine library loaded, ${d.ms} ms`); }
+    catch (e) { log(false, `engine library: ${e.message}${e.detail ? " | " + e.detail : ""}`); return note("This needs the internet once so the library can be cached. Connect, then run the check again."); }
+    t0 = performance.now();
+    try { await within(ask({ t: "load", dtype: dt }), 240000, "Loading the model"); loadedDt = dt; log(true, `model loaded, ${(ms(t0) / 1000).toFixed(1)} s`); }
+    catch (e) { log(false, `model: ${e.message}${e.detail ? " | " + e.detail : ""}`); return note("The model files could not be read. Delete the model and download or import it again."); }
+    const v = [...have][0]; if (!v) return note("No voice installed.");
+    t0 = performance.now();
+    try { const d = await within(ask({ t: "say", text: "Hello there, this is a test.", voice: v, speed: 1 }), 240000, "The voice test"); log(true, `voice test done, ${(ms(t0) / 1000).toFixed(1)} s for ${(d.audio.length / d.sr).toFixed(1)} s of audio`); }
+    catch (e) { log(false, `voice test: ${e.message}${e.detail ? " | " + e.detail : ""}`); }
+    if ([...hv.ok].length) note(`Hindi voices installed: ${[...hv.ok].join(", ")}`);
+  } catch (e) { log(false, e.message || String(e)); }
+  finally { busy = false; $("diag").disabled = false; setEng(); }
+}
+$("diag").onclick = engineCheck;
+$("repcopy").onclick = async () => { try { await navigator.clipboard.writeText($("rep").textContent); toast("ok", "Report copied", "Paste it in the chat."); } catch { toast("info", "Copy not allowed", "Take a screenshot of the report instead."); } };
 
 // Turbo mode: the service worker adds the headers that unlock multi-threaded WASM. It turns itself off if the engine cannot start.
 $("turbo").checked = store.get("turbo", "0") === "1";
