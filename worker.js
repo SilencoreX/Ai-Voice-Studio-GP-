@@ -52,7 +52,7 @@ self.onmessage = async ({ data: d }) => {
       tts = await KokoroTTS.from_pretrained(MODEL, { dtype: d.dtype, device: "wasm" });
       post({ t: "ready", id: d.id });
     } else if (d.t === "pvoice") {
-      await pload(d.id); post({ t: "ready", id: d.id });
+      await pload(d.voice); post({ t: "ready", id: d.id });
     } else if (d.t === "psay") {
       await pload(d.voice);
       const { audio, sr } = await psay(d.ids, d.speed, d.sid);
