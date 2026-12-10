@@ -75,10 +75,10 @@ async function getFactory() {
 }
 export const warmPhonemizer = async () => { await getFactory(); await blobUrl("wasm", "application/wasm"); await blobUrl("data", "application/octet-stream"); };
 // One call for the whole script. Returns one list of sound ids per sentence.
-export async function phonemize(texts, lang = "hi") {
+export async function phonemize(texts, lang = "hi", key = "phoneme_ids") {
   const make = await getFactory(), wasm = await blobUrl("wasm", "application/wasm"), data = await blobUrl("data", "application/octet-stream"), lines = [];
   await new Promise((ok, no) => {
-    make({ print: (s) => { try { lines.push(JSON.parse(s).phoneme_ids); } catch {} }, printErr: () => {}, locateFile: (u) => u.endsWith(".wasm") ? wasm : u.endsWith(".data") ? data : u })
+    make({ print: (s) => { try { lines.push(JSON.parse(s)[key]); } catch {} }, printErr: () => {}, locateFile: (u) => u.endsWith(".wasm") ? wasm : u.endsWith(".data") ? data : u })
       .then((m) => { try { m.callMain(["-l", lang, "--input", JSON.stringify(texts.map((text) => ({ text }))), "--espeak_data", "/espeak-ng-data"]); } catch {} ok(); }, no);
   });
   if (!lines.length) throw new Error("The text could not be converted to speech sounds.");
