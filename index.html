@@ -228,7 +228,7 @@ body.run{padding-bottom:calc(250px + env(safe-area-inset-bottom))}
 
   <section class="sec">
     <div class="hd"><h2>Delivery</h2><button class="lnk" id="dreset" aria-label="Reset to default: delivery">Reset to default</button></div>
-    <p class="note">Set one overall emotion, or switch inside the script with tags like [excited] and [pause 1s]. Emotion is shaped with speed, pitch and volume, so keep your punctuation expressive.</p>
+    <p class="note">Set one overall emotion, or switch inside the script with tags like [excited] and [pause 1s]. Emotion is a gentle change of pace and loudness in the same voice, so keep your punctuation expressive.</p>
     <div class="chips" id="emos"></div>
     <div class="sl"><div class="r"><label for="spause">Pause between sentences</label><b id="sdv" aria-hidden="true"></b></div><input type="range" id="spause" min="0" max="1" step="0.05" value="0.2"></div>
     <div class="sl"><div class="r"><label for="ppause">Pause between paragraphs</label><b id="pdv" aria-hidden="true"></b></div><input type="range" id="ppause" min="0" max="2.5" step="0.1" value="0.8"></div>
@@ -780,19 +780,28 @@ function tally(track, i, len) {
   track.done += len; track.cur = i + 1; track.c0 = Date.now();
 }
 /* ---------- Script plan: pauses and emotions ---------- */
-// Emotion is simulated: sp = speaking speed, pt = pitch, vol = loudness, bass = warmth, gap = how long pauses last.
+// Emotion is simulated with pace and loudness only. Changing pitch or tone made it sound like a different person.
 const EMO = {
-  normal: { sp: 1, pt: 1, vol: 1, bass: 0, gap: 1 }, happy: { sp: 1.06, pt: 1.03, vol: 1.05, bass: -1, gap: 0.9 },
-  excited: { sp: 1.14, pt: 1.05, vol: 1.12, bass: -1, gap: 0.7 }, calm: { sp: 0.9, pt: 0.98, vol: 0.88, bass: 1, gap: 1.3 },
-  sad: { sp: 0.84, pt: 0.94, vol: 0.8, bass: 1, gap: 1.5 }, serious: { sp: 0.9, pt: 0.92, vol: 1, bass: 3, gap: 1.3 },
-  angry: { sp: 1.08, pt: 0.96, vol: 1.15, bass: 2, gap: 0.8 },
+  normal: { sp: 1, vol: 1, gap: 1 }, happy: { sp: 1.04, vol: 1.03, gap: 0.95 },
+  excited: { sp: 1.08, vol: 1.07, gap: 0.85 }, calm: { sp: 0.95, vol: 0.94, gap: 1.1 },
+  sad: { sp: 0.92, vol: 0.9, gap: 1.15 }, serious: { sp: 0.95, vol: 1, gap: 1.1 },
+  angry: { sp: 1.05, vol: 1.1, gap: 0.9 },
 };
 const TAGRE = /\[\s*(\/?)\s*(pause|normal|happy|excited|calm|sad|serious|angry)(?:\s+([\d.]+)\s*(ms|s)?)?\s*\]/gi;
 function buildPlan(text, base) {
   const plan = []; let emo = base, last = 0;
   const addText = (seg) => {
-    const ps = seg.split(/\n+/), endsNl = /\n\s*$/.test(seg);
-    ps.forEach((p, i) => { if (p.trim()) plan.push({ t: "text", text: p.trim(), emo, para: i < ps.length - 1 || endsNl }); });
+    const prev = plan.findLast((x) => x.t === "text");
+    if (prev && /^[ \t]*\n\s*\n/.test(seg)) prev.para = prev.nl = true;
+    else if (prev && /^[ \t]*\n/.test(seg)) prev.nl = true;
+    const paras = seg.split(/\n[ \t\r]*\n/);
+    paras.forEach((pp, i) => {
+      const lines = pp.split("\n").filter((l) => l.trim());
+      lines.forEach((l, j) => {
+        const last = j === lines.length - 1;
+        plan.push({ t: "text", text: l.trim(), emo, para: last && i < paras.length - 1, nl: !last || i < paras.length - 1 || /\n\s*$/.test(pp) });
+      });
+    });
   };
   for (const m of text.matchAll(TAGRE)) {
     addText(text.slice(last, m.index)); last = m.index + m[0].length;
@@ -802,9 +811,9 @@ function buildPlan(text, base) {
   }
   addText(text.slice(last)); return plan;
 }
-function splitSent(t, max = 120) {
+function splitSent(t, max = 220) {
   const out = [];
-  for (const s of t.replace(/\s+/g, " ").match(/[^.!?।]+[.!?।]*/g) || []) {
+  for (const s of t.replace(/\s+/g, " ").split(/(?<=[.!?।…])\s+/)) {
     let cur = ""; const parts = [];
     for (const w of s.trim().split(" ")) { if (cur && (cur + " " + w).length > max) { parts.push(cur); cur = w; } else cur += (cur ? " " : "") + w; }
     if (cur) parts.push(cur);
@@ -818,27 +827,45 @@ function makeUnits(plan, tr, hi) {
     if (it.t === "pause") { out.push({ pause: it.s }); continue; }
     let body = tr(it.text);
     if (!hi && (it.emo === "excited" || it.emo === "angry")) body = body.replace(/(?<![.\d])\.(?=\s|$)/g, "!");
-    const ss = splitSent(body); ss.forEach((x, i) => out.push({ text: x.s, emo: it.emo, cont: x.cont, end: i === ss.length - 1, para: it.para }));
+    const ss = splitSent(body); ss.forEach((x, i) => out.push({ text: x.s, emo: it.emo, cont: x.cont, para: it.para && i === ss.length - 1, nl: it.nl && i === ss.length - 1 }));
   }
   return out;
 }
-const gapOf = (u) => (u.cont ? 0.04 : u.end && u.para ? +$("ppause").value : +$("spause").value) * EMO[u.emo].gap;
+// A tag in the middle of a sentence gets no pause, and a written [pause] replaces the automatic one.
+const gapOf = (u, next) => !next || next.pause ? 0 : (u.cont ? 0.04 : u.para ? +$("ppause").value : u.nl || /[.!?।…]["'”’)]*$/.test(u.text) ? +$("spause").value : 0.04) * EMO[u.emo].gap;
+// Models pad every clip with silence; trim it so only the pause settings decide the gaps.
+function trim(f, sr) {
+  let a = 0, b = f.length; const pad = Math.round(0.03 * sr);
+  while (a < b && Math.abs(f[a]) < 0.008) a++;
+  while (b > a && Math.abs(f[b - 1]) < 0.008) b--;
+  return f.subarray(Math.max(0, a - pad), Math.min(f.length, b + pad));
+}
 async function build(units, sr, rate, bass) {
   const parts = [], raws = [];
   for (let k = 0; k < units.length; k++) {
     const u = units[k];
     if (u.pause) { parts.push(new Float32Array(Math.round(u.pause * sr))); continue; }
-    const e = EMO[u.emo], f = await polish(u.raw, sr, rate * e.pt, bass + e.bass);
-    if (e.vol !== 1) for (let j = 0; j < f.length; j++) f[j] *= e.vol;
-    parts.push(f); raws.push(u.raw); if (k < units.length - 1) parts.push(new Float32Array(Math.round(gapOf(u) * sr)));
+    const raw = trim(u.raw, sr), vol = EMO[u.emo].vol, f = await polish(raw, sr, rate, bass);
+    if (vol !== 1) for (let j = 0; j < f.length; j++) f[j] *= vol;
+    parts.push(f); raws.push(raw);
+    const gap = gapOf(u, units[k + 1]); if (gap) parts.push(new Float32Array(Math.round(gap * sr)));
   }
   const cat = (arr) => { const o = new Float32Array(arr.reduce((n, c) => n + c.length, 0)); let p = 0; for (const c of arr) { o.set(c, p); p += c.length; } return o; };
   return { fin: cat(parts), sr, raw: cat(raws) };
 }
+// Finished sentences are kept while the app is open, so generating again only voices what changed.
+// shortcut: memory only and 200 sentences, move to the vault if it must survive a reload.
+const takes = new Map();
+async function take(msg) {
+  const key = JSON.stringify([store.get("dtype", "q8"), msg]);
+  let t = takes.get(key);
+  if (!t) { t = await ask(msg); takes.set(key, t); if (takes.size > 200) takes.delete(takes.keys().next().value); }
+  return t;
+}
 const render = (plan, vid, track, opts = {}) => isPiper(vid) ? renderHi(plan, vid, track, opts) : renderK(plan, vid, track, opts);
 // Kokoro writes the Hindi sounds "ch" and "j" as single symbols.
 const toKokoro = (p) => p.join("").replaceAll("t\u0283", "\u02a7").replaceAll("d\u0292", "\u02a4");
-const emoSpeed = (e, speed, rate, opts) => opts.neutral ? 1 : speed * e.sp / (rate * e.pt);
+const emoSpeed = (e, speed, rate, opts) => opts.neutral ? 1 : speed * e.sp / rate;
 function renderHi(plan, vid, track, opts) {
   return serial(async () => {
     const cfg = JSON.parse(await (await vget(`piper/${vid}.json`)).text()), lang = cfg.espeak?.voice || "hi", hind = lang.startsWith("hi");
@@ -851,7 +878,7 @@ function renderHi(plan, vid, track, opts) {
     if (track) { track.stage = "gen"; track.lens = lines.map((l) => l.length); track.n = lines.length; track.total = track.lens.reduce((a, b) => a + b, 0) || 1; track.c0 = Date.now(); track.cps = +store.get("cpsh", 60) || 60; track.key = "cpsh"; track.max = 4000; }
     let sr = 22050;
     for (let i = 0; i < A.length; i++) {
-      const d = await ask({ t: "psay", voice: vid, ids: lines[i], speed: emoSpeed(EMO[A[i].emo], speed, rate, opts) });
+      const d = await take({ t: "psay", voice: vid, ids: lines[i], speed: emoSpeed(EMO[A[i].emo], speed, rate, opts) });
       sr = d.sr; A[i].raw = d.audio; tally(track, i, lines[i].length);
     }
     return build(U, sr, rate, bass);
@@ -871,7 +898,7 @@ function renderK(plan, vid, track, opts = {}) {
     }
     if (track) { track.stage = "gen"; track.lens = tu.map((u) => u.text.length); track.n = tu.length; track.total = track.lens.reduce((a, b) => a + b, 0) || 1; track.c0 = Date.now(); }
     for (let i = 0; i < tu.length; i++) {
-      const d = await ask({ t: "say", text: tu[i].text, ipa: ipa?.[i], voice: vid, speed: emoSpeed(EMO[tu[i].emo], speed, rate, opts) });
+      const d = await take({ t: "say", text: tu[i].text, ipa: ipa?.[i], voice: vid, speed: emoSpeed(EMO[tu[i].emo], speed, rate, opts) });
       sr = d.sr; tu[i].raw = d.audio; tally(track, i, tu[i].text.length);
     }
     return build(units, sr, rate, bass);
