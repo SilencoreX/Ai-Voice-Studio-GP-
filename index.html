@@ -66,7 +66,7 @@ textarea::placeholder{color:var(--mut)}
 .in:focus{border-color:var(--ink)}
 #aip{min-height:96px;font-size:15px}
 .ai-opts{display:flex;flex-direction:column;gap:12px;margin:14px 0}
-.guide p{margin:10px 0;font-size:14px;color:var(--mut)}.guide b{color:var(--ink)}.guide .btn{margin-top:4px}
+.note a{color:var(--ink)}.guide p{margin:10px 0;font-size:14px;color:var(--mut)}.guide b{color:var(--ink)}.guide .btn{margin-top:4px}
 .tb{margin-top:20px;align-items:flex-start}.tb small{display:block;color:var(--mut);font-size:13px;margin-top:1px}
 .sw input:focus-visible+s{outline:2px solid var(--ink);outline-offset:3px}
 .fix{margin-top:4px}.fix summary{line-height:44px;cursor:pointer;font-weight:600;font-size:14px;list-style:none}.fix summary::-webkit-details-marker{display:none}
@@ -224,6 +224,11 @@ body.run{padding-bottom:calc(250px + env(safe-area-inset-bottom))}
     <div class="chips" id="vg"></div>
     <div id="voices"></div>
     <button class="btn txt" id="vall" hidden>Download all voices</button>
+    <details class="fix" id="gmwrap"><summary>Real emotion voices: Gemini setup</summary>
+      <p class="note">These voices act the script with real feeling. They need internet and a free API key from <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>. Your script is sent to Google; on the free tier Google may use it and people may review it. Speed, tuning and pause sliders do not apply.</p>
+      <input id="gmk" type="password" class="in" aria-label="Gemini API key" placeholder="Gemini API key" autocomplete="off">
+      <input id="gmd" type="text" class="in" aria-label="Acting direction" placeholder="Acting direction, e.g. suspense storyteller, slow and tense">
+    </details>
   </section>
 
   <section class="sec">
@@ -315,6 +320,7 @@ const VC = ["am_michael", "am_fenrir", "am_onyx", "bm_george", "am_adam", "am_ec
 const META = { am_michael: "Warm and deep", am_fenrir: "Bold and strong", am_onyx: "Dark and heavy", bm_george: "British and rich" };
 const KIND = { am: "American male", bm: "British male", af: "American female", bf: "British female" };
 const vname = (id) => {
+  if (isG(id)) return id.slice(2);
   const v = HV.find((x) => x.id === id); if (v) return v.name;
   if (hv.all.has(id)) return (id.split("-")[1] || id).replace(/^./, (c) => c.toUpperCase());
   return id[3].toUpperCase() + id.slice(4);
@@ -340,6 +346,12 @@ const isKH = (id) => KH.some((v) => v.id === id);
 const isPiper = (id) => HV.some((v) => v.id === id) || hv.all.has(id);
 const isHi = (id) => isPiper(id) || isKH(id);
 const khOn = (id) => have.has(id) && hv.rt;
+// Gemini voices run on Google's servers: real acting, needs a key and internet.
+const isG = (id) => id.startsWith("g:");
+const GM = {
+  m: [["Charon", "Narrator"], ["Algenib", "Gravelly"], ["Enceladus", "Breathy"], ["Orus", "Firm"]],
+  f: [["Sulafat", "Warm"], ["Despina", "Smooth"], ["Leda", "Youthful"], ["Kore", "Firm"]],
+};
 let convBackup = null;
 function syncConv() {
   $("conv").hidden = !(isHi(voice) && (hasLatin($("text").value) || convBackup !== null));
@@ -348,7 +360,7 @@ function syncConv() {
 function drawVoices() {
   const pool = vg === "female" ? VF : VC, gch = vg === "female" ? "f" : "m";
   const ids = [...pool, ...[...have].filter((i) => !VC.includes(i) && !VF.includes(i) && /^[ab][mf]_\w+$/.test(i) && i[1] === gch)];
-  if (!isHi(voice) && have.size && !have.has(voice)) voice = ids.find((i) => have.has(i)) || voice;
+  if (!isHi(voice) && !isG(voice) && have.size && !have.has(voice)) voice = ids.find((i) => have.has(i)) || voice;
   const box = $("voices"), refocus = keepFocus(box); box.innerHTML = "";
   const head = (txt) => { const h = document.createElement("p"); h.className = "grp"; h.textContent = txt; box.appendChild(h); };
   const add = (id, name, note, on, label, get) => {
@@ -359,15 +371,18 @@ function drawVoices() {
     const act = (b, verb) => { b.dataset.k = id + ":act"; b.setAttribute("aria-label", `${verb} ${name}`); return b; };
     if (on) {
       const dot = document.createElement("u"); dot.setAttribute("aria-hidden", "true"); sel.setAttribute("aria-pressed", id === voice);
-      a.append(act(mini(pvState[id] || "Preview", () => preview(id)), pvState[id] || "Preview"), dot);
+      if (!isG(id)) a.append(act(mini(pvState[id] || "Preview", () => preview(id)), pvState[id] || "Preview"));
+      a.append(dot);
       // The whole row selects, circle included; Preview keeps its own action.
-      r.onclick = (e) => { if (e.target.closest(".mini")) return; voice = id; store.set("voice", id); drawVoices(); setTimeout(prewarm, 300); };
+      r.onclick = (e) => { if (e.target.closest(".mini")) return; voice = id; store.set("voice", id); drawVoices(); setEng(); if (isG(id) && !$("gmk").value) $("gmwrap").open = true; setTimeout(prewarm, 300); };
     } else {
       const g = act(mini(vq.has(id) ? "0%" : label, get), label); if (vq.has(id)) g.dataset.busy = 1; g.disabled = dling; a.append(g);
       sel.onclick = get; sel.tabIndex = -1;
     }
     box.appendChild(r);
   };
+  head("Real emotion (Gemini AI, internet)");
+  for (const [n, note] of GM[gch]) add("g:" + n, n, note, true);
   head("English");
   ids.sort((a, b) => have.has(b) - have.has(a));
   for (const id of ids) add(id, vname(id), META[id] || KIND[id.slice(0, 2)] || "Imported voice", have.has(id), "Download", () => getVoices([id]));
@@ -632,7 +647,7 @@ async function ensureEngine() {
 }
 // Loads the engine in the background so the first preview or voiceover starts instantly.
 async function prewarm() {
-  if (busy || dling || warming || warmFail) return;
+  if (busy || dling || warming || warmFail || isG(voice)) return;
   const hi = isPiper(voice);
   if (hi ? !hv.ok.has(voice) || loadedHi === voice : !ready || (worker && loadedDt === store.get("dtype", "q8"))) return;
   warming = true; setEng();
@@ -644,6 +659,7 @@ async function loadHi(id) {
   if (loadedHi !== id) { await ask({ t: "pvoice", voice: id }); loadedHi = id; } setEng();
 }
 function setEng() {
+  if (isG(voice)) { $("eng").className = "ok"; $("engt").textContent = "Gemini AI voice, needs internet"; return; }
   const any = ready || hv.ok.size > 0, up = isPiper(voice) ? loadedHi === voice : loadedDt;
   $("eng").className = any && up && !warming ? "ok" : "";
   $("engt").textContent = dling ? "Installing" : !any ? "No voice model installed" : warming ? "Warming up the engine" : up ? "Engine ready" + (self.crossOriginIsolated ? ", turbo on" : "") : "Model installed, engine asleep";
@@ -747,7 +763,7 @@ function draw() {
   if (gs.stage === "wait") {
     if (now - gs.c0 > 300000) { stalled = true; killWorker(); return; }
     $("rl").textContent = gs.label; $("rn").textContent = fmtT(el); $("ru").hidden = true; $("rb").className = "rb wait";
-    $("rpart").textContent = "This only happens once per session"; $("reta").textContent = ""; $("rb").removeAttribute("aria-valuenow"); return;
+    $("rpart").textContent = gs.note || "This only happens once per session"; $("reta").textContent = ""; $("rb").removeAttribute("aria-valuenow"); return;
   }
   const L = gs.lens[gs.cur] || 1, part = (now - gs.c0) / 1000;
   if (part > Math.max(150, 8 * L / gs.cps)) { stalled = true; killWorker(); return; }
@@ -766,10 +782,10 @@ function begin(label) {
 function end() { clearInterval(tick); gs = null; busy = false; const onStop = document.activeElement === $("stop"); $("dock").classList.remove("run"); document.body.classList.remove("run"); if (onStop) $("go").focus({ preventScroll: true }); keepAwake(false); closeProgress(); }
 function fail(e) {
   if (cancelled) return; console.error(e); const s = stalled, early = gs?.stage === "wait"; killWorker();
-  toast("err", s ? "Engine stopped responding" : "Generation failed", s ? "This passage took too long on your device. Close other apps or try a shorter script." : friendly(e), 8000);
-  if (early && store.get("turbo", "0") === "1" && self.crossOriginIsolated) turboOff();
+  toast("err", s ? "Engine stopped responding" : "Generation failed", s ? "This passage took too long on your device. Close other apps or try a shorter script." : isG(voice) ? e.message : friendly(e), 8000);
+  if (early && !isG(voice) && store.get("turbo", "0") === "1" && self.crossOriginIsolated) turboOff();
 }
-function cancelRun() { cancelled = true; gs?.stage === "gen" ? dropPending() : killWorker(); toast("info", "Cancelled", "Your script is saved."); }
+function cancelRun() { cancelled = true; gctl?.abort(); gs?.stage === "gen" ? dropPending() : killWorker(); toast("info", "Cancelled", "Your script is saved."); }
 $("stop").onclick = cancelRun;
 
 const custom = () => { const m = {}; for (const l of $("dict").value.split("\n")) { const [a, ...b] = l.split("="); if (a.trim() && b.length) m[a.trim().toLowerCase()] = b.join("=").trim(); } return m; };
@@ -862,10 +878,46 @@ async function take(msg) {
   if (!t) { t = await ask(msg); takes.set(key, t); if (takes.size > 200) takes.delete(takes.keys().next().value); }
   return t;
 }
-const render = (plan, vid, track, opts = {}) => isPiper(vid) ? renderHi(plan, vid, track, opts) : renderK(plan, vid, track, opts);
+const render = (plan, vid, track, opts = {}) => isG(vid) ? renderG(plan, vid, track) : isPiper(vid) ? renderHi(plan, vid, track, opts) : renderK(plan, vid, track, opts);
 // Kokoro writes the Hindi sounds "ch" and "j" as single symbols.
 const toKokoro = (p) => p.join("").replaceAll("t\u0283", "\u02a7").replaceAll("d\u0292", "\u02a4");
 const emoSpeed = (e, speed, rate, opts) => opts.neutral ? 1 : speed * e.sp / rate;
+const MOOD = {
+  normal: "natural, warm storytelling, like a real person talking", happy: "happy, with a smile in the voice",
+  excited: "excited and energetic", calm: "calm, soft and unhurried", sad: "sad and heavy-hearted, quiet",
+  serious: "serious, low and deliberate", angry: "angry, tense and forceful",
+};
+for (const [id, k] of [["gmk", "gm_k"], ["gmd", "gm_d"]]) { $(id).value = store.get(k, ""); $(id).addEventListener("input", () => store.set(k, $(id).value.trim())); }
+let gctl = null;
+// The whole script goes in one request: the acting stays continuous and the free limit lasts longer.
+// shortcut: one request holds a few minutes of speech, split by paragraph if long scripts get cut off.
+async function renderG(plan, vid, track) {
+  const parts = [], dir = $("gmd").value.trim(); let lead = "";
+  for (const it of plan) {
+    if (it.t === "pause") { const tag = " <short pause>".repeat(Math.min(4, Math.max(1, Math.round(it.s / 0.5)))); if (parts.length) parts.at(-1).text += tag; else lead = tag; continue; }
+    const style = (dir ? dir + ". " : "") + MOOD[it.emo], text = (lead + " " + prep(it.text, true)).trim(), last = parts.at(-1); lead = "";
+    if (last?.style === style) { last.text += (last.para ? "\n\n" : "\n") + text; last.para = it.para; } else parts.push({ style, text, para: it.para });
+  }
+  if (!parts.length) throw new Error("There is no speakable text in the script.");
+  const body = JSON.stringify({
+    model: "gemini-3.8-flash-tts", response_format: { type: "audio" }, generation_config: { speech_config: [{ voice: vid.slice(2) }] },
+    input: [{ type: "user_input", content: parts.map((p) => ({ type: "text", text: p.text, annotations: [{ type: "speech_metadata", style: p.style }] })) }],
+  });
+  if (takes.has(body)) return takes.get(body);
+  if (track) { track.label = "Gemini is acting your script"; track.note = "Long scripts can take a few minutes"; track.c0 = Date.now(); }
+  gctl = new AbortController(); const to = setTimeout(() => gctl.abort(), 290000);
+  let r, j;
+  try {
+    r = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", { method: "POST", signal: gctl.signal, headers: { "content-type": "application/json", "x-goog-api-key": $("gmk").value.trim() }, body });
+    j = await r.json();
+  } catch (e) { throw new Error(e.name === "AbortError" ? "Gemini took too long. Try a shorter script." : "Could not reach Gemini. Check your internet."); }
+  finally { clearTimeout(to); }
+  if (!r.ok) throw new Error(r.status === 429 ? "Free limit reached. Wait a while and try again." : j.error?.message || `Gemini returned ${r.status}.`);
+  const data = (j.steps || []).filter((x) => x.type === "model_output").flatMap((x) => x.content || []).filter((c) => c.type === "audio").pop()?.data;
+  if (!data) throw new Error("Gemini returned no audio. Try again.");
+  const wav = Uint8Array.from(atob(data), (c) => c.charCodeAt(0)), buf = await new OfflineAudioContext(1, 1, 24000).decodeAudioData(wav.buffer);
+  const out = { fin: buf.getChannelData(0), sr: 24000 }; takes.set(body, out); return out;
+}
 function renderHi(plan, vid, track, opts) {
   return serial(async () => {
     const cfg = JSON.parse(await (await vget(`piper/${vid}.json`)).text()), lang = cfg.espeak?.voice || "hi", hind = lang.startsWith("hi");
@@ -927,6 +979,7 @@ $("go").onclick = async () => {
 
 const PV_TEXT = "Hello, this is how I sound.", PV_HI = "नमस्ते, मैं इस तरह सुनाई देता हूँ।";
 function need(id) {
+  if (isG(id)) return !$("gmk").value.trim() ? "Add your free Gemini API key under Real emotion voices." : navigator.onLine ? "" : "Gemini voices need the internet.";
   if (isKH(id)) return !ready ? "Install a voice model in the Voice model section first." : khOn(id) ? "" : "Download this Hindi voice from the Voice section first.";
   if (isPiper(id)) return hv.ok.has(id) ? "" : "Download this Hindi voice from the Voice section first.";
   return !ready ? "Download or import a voice model in the Voice model section." : have.has(id) ? "" : "Download this voice from the Voice section first.";
