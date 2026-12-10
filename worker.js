@@ -17,7 +17,7 @@ const nop = { match: async () => undefined, put: async () => {}, delete: async (
 Object.defineProperty(self, "caches", { configurable: true, value: { open: async () => nop, match: async () => undefined, has: async () => false, delete: async () => false, keys: async () => [] } });
 
 // Piper (Hindi and other voices): ONNX voice model plus its config, both read from the vault.
-const ORT = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/ort.min.mjs", ORT_BASE = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/";
+const ORT = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/esm/ort.min.js", ORT_BASE = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/";
 let ort = null, psess = null, pid = null, pcfg = null;
 async function pload(id) {
   if (pid === id && psess) return;
