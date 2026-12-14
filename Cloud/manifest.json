@@ -1,0 +1,10 @@
+[
+  {"src": "cloud/ai/reel.py", "dst": "ai/reel.py"},
+  {"src": "cloud/ai/shapes.py", "dst": "ai/shapes.py"},
+  {"src": "cloud/ai/speak.py", "dst": "ai/speak.py"},
+  {"src": "cloud/ai/publish.sh", "dst": "ai/publish.sh"},
+  {"src": "cloud/ai/SKILL.md", "dst": "ai/SKILL.md"},
+  {"src": "cloud/AGENTS.md", "dst": "AGENTS.md"},
+  {"src": "cloud/workflows/reel.yml", "dst": ".github/workflows/reel.yml"},
+  {"src": "cloud/workflows/voice.yml", "dst": ".github/workflows/voice.yml"}
+]
