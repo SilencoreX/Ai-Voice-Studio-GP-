@@ -1,6 +1,6 @@
 // Offline support, notifications, and optional Turbo mode (cross-origin isolation for multi-core WASM).
-const APP = "vo-app-v7", LIB = "vo-lib-v1", CFG = "vo-cfg";
-const SHELL = ["./", "./index.html", "./worker.js?v=7", "./vault.js?v=7", "./hindi.js?v=7", "./manifest.webmanifest", "./icon.svg"];
+const APP = "vo-app-v8", LIB = "vo-lib-v1", CFG = "vo-cfg";
+const SHELL = ["./", "./index.html", "./worker.js?v=8", "./vault.js?v=8", "./hindi.js?v=8", "./reel.html", "./reel.js?v=8", "./llm.js?v=8", "./cloud.js?v=8", "./manifest.webmanifest", "./icon.svg"];
 let turbo = null;
 const isTurbo = async () => { if (turbo === null) turbo = !!(await (await caches.open(CFG)).match("turbo")); return turbo; };
 const iso = (r) => {

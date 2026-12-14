@@ -1,0 +1,13 @@
+{
+  "name": "Example skill pack",
+  "instructions": "Prefer short bold titles. Use a stat whenever the script states a number.",
+  "templates": [
+    { "name": "Big number", "clips": [
+      { "type": "bg", "dur": 3, "props": { "theme": "light", "grid": "dots" } },
+      { "type": "stat", "dur": 3, "props": { "value": 100, "suffix": "K", "label": "USERS", "theme": "light" }, "in": { "type": "pop", "d": 0.45 } }
+    ] }
+  ],
+  "sfx": {
+    "zap": { "dur": 0.4, "layers": [ { "src": "sawtooth", "f": [2000, 100], "dur": 0.3, "env": { "a": 0.002, "peak": 0.7 } } ] }
+  }
+}

@@ -1,5 +1,5 @@
 // Voice engine worker: all heavy inference runs here, so the interface never freezes.
-import { vget } from "./vault.js?v=7";
+import { vget } from "./vault.js?v=8";
 const KOKORO = "https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm", MODEL = "onnx-community/Kokoro-82M-v1.0-ONNX";
 
 // Model files are served from the on-device vault, never from the network.
@@ -17,7 +17,7 @@ const nop = { match: async () => undefined, put: async () => {}, delete: async (
 Object.defineProperty(self, "caches", { configurable: true, value: { open: async () => nop, match: async () => undefined, has: async () => false, delete: async () => false, keys: async () => [] } });
 
 // Piper (Hindi and other voices): ONNX voice model plus its config, both read from the vault.
-const ORT = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/esm/ort.min.js", ORT_BASE = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/";
+const ORT = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/ort.min.mjs", ORT_BASE = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/";
 let ort = null, psess = null, pid = null, pcfg = null;
 async function pload(id) {
   if (pid === id && psess) return;
@@ -52,15 +52,13 @@ self.onmessage = async ({ data: d }) => {
       tts = await KokoroTTS.from_pretrained(MODEL, { dtype: d.dtype, device: "wasm" });
       post({ t: "ready", id: d.id });
     } else if (d.t === "pvoice") {
-      await pload(d.voice); post({ t: "ready", id: d.id });
+      await pload(d.id); post({ t: "ready", id: d.id });
     } else if (d.t === "psay") {
       await pload(d.voice);
       const { audio, sr } = await psay(d.ids, d.speed, d.sid);
       post({ t: "audio", id: d.id, sr, audio }, [audio.buffer]);
     } else if (d.t === "say") {
-      const o = { voice: d.voice, speed: d.speed };
-      // Hindi arrives as phonemes: the library's own text step only reads English.
-      const a = d.ipa ? await tts.generate_from_ids(tts.tokenizer(d.ipa, { truncation: true }).input_ids, o) : await tts.generate(d.text, o);
+      const a = await tts.generate(d.text, { voice: d.voice, speed: d.speed });
       const audio = a.audio.slice();
       post({ t: "audio", id: d.id, sr: a.sampling_rate, audio }, [audio.buffer]);
     }
